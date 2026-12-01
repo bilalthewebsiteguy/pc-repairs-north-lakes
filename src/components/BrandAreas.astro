@@ -1,0 +1,101 @@
+---
+/**
+ * "AREAS WE SERVE:" for the Lenovo / HP brand pages: two boxes of suburb pills (every WordPress link,
+ * same href) + a live suburb search. Data comes from brandSections() in src/lib/brand.ts.
+ */
+import MapPin from '@lucide/astro/icons/map-pin';
+import { site } from '../config/site';
+
+interface Props {
+  title: string; // "AREAS WE SERVE:" - unchanged
+  id: string;
+  areas: { title: string; id: string; links: { href: string; name: string }[] }[];
+  class?: string; // section background
+}
+const { title, id, areas, class: className = 'bg-primary-tint' } = Astro.props;
+const total = areas.reduce((n, a) => n + a.links.length, 0);
+---
+
+{
+  areas.length > 0 && (
+    <section class:list={['section', className]} aria-labelledby={id} data-brand-areas>
+      <div class="container-site">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <h2 id={id} class="font-display text-3xl font-extrabold text-primary sm:text-4xl">
+            {title}
+          </h2>
+          <label class="relative block w-full sm:max-w-xs">
+            <span class="sr-only">Find your suburb</span>
+            <MapPin size={18} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-cta" aria-hidden="true" />
+            <input
+              type="search"
+              data-areas-search
+              placeholder={`Find your suburb (${total})`}
+              class="h-12 w-full rounded-xl bg-white pr-4 pl-11 text-ink ring-1 ring-slate-300 transition outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-primary"
+            />
+          </label>
+        </div>
+        <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {areas.map((g, gi) => (
+            <div class="relative isolate overflow-hidden rounded-3xl bg-white p-6 ring-1 ring-slate-200 sm:p-7" data-area-group>
+              <MapPin size={150} stroke-width={1} class="pointer-events-none absolute -right-8 -bottom-10 -z-10 text-primary/[0.05]" aria-hidden="true" />
+              <div class="flex items-center gap-3">
+                <span class:list={['grid size-9 shrink-0 place-items-center rounded-xl', gi % 2 === 0 ? 'bg-primary text-white' : 'bg-accent text-ink']}>
+                  <MapPin size={17} aria-hidden="true" />
+                </span>
+                <h3 id={g.id} class="flex-1 font-display text-lg font-extrabold text-ink">
+                  {g.title}
+                </h3>
+                <span class="rounded-full bg-primary-tint px-2.5 py-0.5 font-display text-xs font-extrabold text-primary tabular-nums" aria-hidden="true">
+                  {g.links.length}
+                </span>
+              </div>
+              <ul class="mt-5 flex flex-wrap gap-2" role="list">
+                {g.links.map((l) => (
+                  <li data-suburb={l.name.toLowerCase()}>
+                    <a
+                      href={l.href}
+                      class:list={[
+                        'block rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition hover:bg-primary hover:text-white hover:ring-primary',
+                        /north-lakes\/?$/.test(l.href) ? 'bg-accent text-ink ring-accent' : 'bg-primary-tint text-ink ring-slate-200',
+                      ]}
+                      set:html={l.name}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p class="mt-6 hidden rounded-2xl bg-white p-5 text-slate-600 ring-1 ring-slate-200" data-areas-empty>
+          No matching suburb.{' '}
+          <a href={`tel:${site.phone.tel}`} class="font-semibold text-primary underline decoration-accent decoration-2 underline-offset-4">
+            Call {site.phone.display}
+          </a>
+        </p>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-brand-areas]')) {
+    const input = root.querySelector<HTMLInputElement>('[data-areas-search]');
+    const empty = root.querySelector<HTMLElement>('[data-areas-empty]');
+    input?.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      root.querySelectorAll<HTMLElement>('[data-area-group]').forEach((g) => {
+        let inGroup = 0;
+        g.querySelectorAll<HTMLElement>('[data-suburb]').forEach((li) => {
+          const hit = !q || (li.dataset.suburb ?? '').includes(q);
+          li.hidden = !hit;
+          if (hit) inGroup++;
+        });
+        g.hidden = inGroup === 0;
+        shown += inGroup;
+      });
+      empty?.classList.toggle('hidden', shown > 0);
+    });
+  }
+</script>

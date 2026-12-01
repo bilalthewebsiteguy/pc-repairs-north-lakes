@@ -1,0 +1,326 @@
+---
+/**
+ * HP laptop page hero: a bench oscilloscope running diagnostics. The scope works through the page's
+ * "###" parts one channel at a time. Each part has its own "fault" trace (orange) drawn from the
+ * problem in the WordPress text - a DC jack signal that cuts out, a jittery touchpad, keyboard spikes,
+ * a flickering LCD, a motherboard surge, a fading inverter, an overheating drift. A gold scan line
+ * sweeps across, the fault clears behind it, a clean gold wave takes over and the readout flips from
+ * "FAULT" to "PASS". The knobs turn as the channel changes. The channel buttons underneath are the
+ * part names and jump to their sections. The brand's REAL logo sits on the bezel.
+ * Words: part names from the page (props); "Diagnostics", "CH", "FAULT", "PASS" are UI labels.
+ * No JS / reduced motion: the first channel in its "PASS" state, nothing moves.
+ */
+import type { BrandPart, PartKey } from '../lib/brand';
+
+interface Props {
+  parts: BrandPart[];
+  logo?: { src: string; w: number; h: number };
+  brand: string;
+}
+const { parts, logo, brand } = Astro.props;
+
+// ---- traces (viewBox 0 0 400 200, centre line y = 100)
+const W = 400;
+const MID = 100;
+const rnd = (n: number) => {
+  const s = Math.sin(n * 12.9898 + 4.1) * 43758.5453;
+  return s - Math.floor(s);
+};
+const wave = (x: number, amp = 46, cycles = 3.5) => MID - amp * Math.sin((x / W) * cycles * Math.PI * 2);
+const path = (fn: (x: number) => number, step = 4) => {
+  let d = '';
+  for (let x = 0; x <= W; x += step) d += `${x === 0 ? 'M' : 'L'}${x} ${Math.max(6, Math.min(194, fn(x))).toFixed(1)} `;
+  return d.trim();
+};
+const OK = path((x) => wave(x));
+
+const FAULTS: Record<PartKey | 'other', string> = {
+  // the signal keeps cutting out (loose jack)
+  dcjack: path((x) => (x % 130 > 72 && x % 130 < 112 ? MID : wave(x))),
+  // jitter on top of the wave (cursor skipping)
+  touchpad: path((x) => wave(x, 30) + (rnd(x) - 0.5) * 44, 3),
+  // flat-ish line with sudden spikes (keys)
+  keyboard: path((x) => MID + Math.sin(x / 9) * 4 - (rnd(Math.floor(x / 28)) > 0.62 && x % 28 < 6 ? 70 : 0), 2),
+  // flicker: on/off blocks of uneven width
+  lcd: path((x) => (rnd(Math.floor(x / 22)) > 0.45 ? 52 : 150), 2),
+  // a normal wave, a big surge, then dead
+  motherboard: path((x) => (x < 150 ? wave(x, 26) : x < 200 ? MID - 88 * Math.sin(((x - 150) / 50) * Math.PI) : MID + (rnd(x) - 0.5) * 4), 2),
+  // a faint wave fading away (backlight power)
+  inverter: path((x) => MID - 46 * (1 - x / (W * 1.08)) * Math.sin((x / W) * 7 * Math.PI * 2)),
+  // the wave drifts up as it heats, then shuts down
+  overheat: path((x) => (x < 300 ? wave(x, 26, 5) - (x / 300) * 60 : MID), 3),
+  other: path((x) => MID + (rnd(x) - 0.5) * 70, 3),
+};
+const fault = (k?: PartKey) => FAULTS[k ?? 'other'];
+---
+
+<div class="hs relative mx-auto w-full max-w-[34rem]" data-hs>
+  <div class="relative rounded-[1.75rem] bg-primary-deep p-3.5 shadow-panel ring-1 ring-white/15 sm:p-5">
+    <!-- bezel: logo, label, status -->
+    <div class="flex items-center gap-3 px-1 pb-3.5">
+      {
+        logo ? (
+          <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white p-1">
+            <img src={logo.src} width={logo.w} height={logo.h} alt={brand} class="max-h-full w-auto object-contain" loading="eager" decoding="async" />
+          </span>
+        ) : (
+          <span class="font-display text-sm font-extrabold">{brand}</span>
+        )
+      }
+      <span class="font-display text-[11px] font-extrabold tracking-[0.2em] text-white/60 uppercase">Diagnostics</span>
+      <span class="hs-status ml-auto grid rounded-full bg-white/10 px-3 py-1 font-mono text-xs font-bold tracking-wider" aria-hidden="true">
+        <span class="hs-fault-txt text-cta [grid-area:1/1]">● FAULT</span>
+        <span class="hs-pass-txt text-accent [grid-area:1/1]">● PASS</span>
+      </span>
+    </div>
+
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:gap-4">
+      <!-- the screen -->
+      <div class="hs-screen relative aspect-[16/11] overflow-hidden rounded-xl bg-ink ring-1 ring-white/10">
+        <div
+          class="pointer-events-none absolute inset-0 opacity-[0.13] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:10%_12.5%]"
+          aria-hidden="true"
+        >
+        </div>
+        <span class="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-white/25" aria-hidden="true"></span>
+        <span class="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-white/25" aria-hidden="true"></span>
+
+        <!-- channel + part name -->
+        <div class="absolute top-2.5 left-3 z-10 flex max-w-[85%] items-center gap-2 sm:top-3 sm:left-4">
+          <span class="rounded bg-accent px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-ink sm:text-[11px]">
+            CH<span class="hs-ch">1</span>
+          </span>
+          <span class="relative min-w-0 font-display text-xs font-bold text-white sm:text-sm">
+            {parts.map((part, i) => <span class:list={['hs-name block truncate', i === 0 && 'is-active']}>{part.title}</span>)}
+          </span>
+        </div>
+
+        <!-- fault traces (one per part) -->
+        <div class="hs-fault absolute inset-0" aria-hidden="true">
+          {
+            parts.map((part, i) => (
+              <svg viewBox="0 0 400 200" preserveAspectRatio="none" class:list={['hs-ftrace absolute inset-0 h-full w-full', i === 0 && 'is-active']}>
+                <path d={fault(part.key)} fill="none" stroke="var(--brand-cta)" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+              </svg>
+            ))
+          }
+        </div>
+        <!-- the clean wave -->
+        <div class="hs-ok absolute inset-0" aria-hidden="true">
+          <svg viewBox="0 0 400 200" preserveAspectRatio="none" class="absolute inset-0 h-full w-full">
+            <path d={OK} fill="none" stroke="var(--brand-accent)" stroke-width="7" opacity="0.25" vector-effect="non-scaling-stroke" />
+            <path d={OK} fill="none" stroke="var(--brand-accent)" stroke-width="2.6" vector-effect="non-scaling-stroke" />
+          </svg>
+        </div>
+        <!-- scan line -->
+        <span class="hs-scan pointer-events-none absolute inset-y-0 w-0.5 bg-accent shadow-[0_0_14px_3px_var(--brand-accent)]" aria-hidden="true"></span>
+      </div>
+
+      <!-- controls -->
+      <div class="flex w-9 flex-col items-center justify-between gap-2 py-1 sm:w-12" aria-hidden="true">
+        {
+          [0, 1, 2].map((k) => (
+            <svg viewBox="0 0 48 48" class="hs-knob size-9 sm:size-12" style={`--turn:${k * 35}deg;--dir:${k === 1 ? -1 : 1}`}>
+              <circle cx="24" cy="24" r="21" fill="var(--brand-ink)" stroke="rgb(255 255 255 / 0.18)" stroke-width="2" />
+              <circle cx="24" cy="24" r="14" fill="color-mix(in oklab, var(--brand-primary), black 20%)" />
+              <line x1="24" y1="24" x2="24" y2="9" stroke={k === 2 ? 'var(--brand-cta)' : 'var(--brand-accent)'} stroke-width="3" stroke-linecap="round" />
+            </svg>
+          ))
+        }
+        <span class="mt-1 size-4 rounded-full bg-cta ring-4 ring-white/10 sm:size-5"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- probe lead -->
+  <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="mx-auto -mt-px block h-6 w-1/2" aria-hidden="true">
+    <path d="M10 0 C 10 14, 50 8, 50 24 M90 0 C 90 14, 50 8, 50 24" fill="none" stroke="var(--brand-accent)" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.7" vector-effect="non-scaling-stroke" />
+  </svg>
+
+  <!-- channel buttons = the parts -->
+  <ul class="flex flex-wrap justify-center gap-2" role="list">
+    {
+      parts.map((part, i) => (
+        <li>
+          <a
+            href={`#${part.id}`}
+            class:list={[
+              'hs-pill flex items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-1.5 font-display text-xs font-bold text-white/85 ring-1 ring-white/15 transition hover:bg-white/15 sm:text-[13px]',
+              i === 0 && 'is-active',
+            ]}
+          >
+            <span class="hs-dot size-1.5 rounded-full bg-white/40" aria-hidden="true" />
+            {part.title}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .hs-name:not(.is-active),
+  .hs-ftrace:not(.is-active) {
+    display: none;
+  }
+  .hs-pill.is-active {
+    background: var(--brand-accent);
+    color: var(--brand-ink);
+    --tw-ring-color: var(--brand-accent);
+  }
+  .hs-pill.is-active .hs-dot {
+    background: var(--brand-cta);
+  }
+  .hs-knob {
+    transform: rotate(calc(var(--turn) + var(--step, 0) * var(--dir) * 40deg));
+    transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
+  /* default (no JS / reduced motion): the finished "PASS" state */
+  .hs-fault {
+    clip-path: inset(0 0 0 100%);
+  }
+  .hs-scan {
+    opacity: 0;
+    left: 100%;
+  }
+  .hs-fault-txt {
+    opacity: 0;
+  }
+
+  /* one diagnostic run (5.2s), restarted by the script for each channel */
+  [data-anim].is-run .hs-fault {
+    animation: hs-clear 5.2s linear both;
+  }
+  [data-anim].is-run .hs-ok {
+    animation: hs-draw 5.2s linear both;
+  }
+  [data-anim].is-run .hs-scan {
+    animation: hs-scan 5.2s linear both;
+  }
+  [data-anim].is-run .hs-ftrace.is-active {
+    animation: hs-jitter 0.16s steps(2) infinite;
+  }
+  [data-anim].is-run .hs-fault-txt {
+    animation: hs-hide 5.2s steps(1) both;
+  }
+  [data-anim].is-run .hs-pass-txt {
+    animation: hs-show 5.2s steps(1) both;
+  }
+  [data-anim].is-run .hs-screen {
+    animation: hs-glow 5.2s ease-out both;
+  }
+
+  @keyframes hs-clear {
+    0%,
+    34% {
+      clip-path: inset(0 0 0 0);
+    }
+    66%,
+    100% {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+  @keyframes hs-draw {
+    0%,
+    34% {
+      clip-path: inset(0 100% 0 0);
+    }
+    66%,
+    100% {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes hs-scan {
+    0%,
+    33% {
+      left: 0;
+      opacity: 0;
+    }
+    35% {
+      opacity: 1;
+    }
+    66% {
+      left: 100%;
+      opacity: 1;
+    }
+    68%,
+    100% {
+      left: 100%;
+      opacity: 0;
+    }
+  }
+  @keyframes hs-jitter {
+    50% {
+      transform: translate(-3px, 2px);
+    }
+  }
+  @keyframes hs-hide {
+    0% {
+      opacity: 1;
+    }
+    66%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes hs-show {
+    0% {
+      opacity: 0;
+    }
+    66%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes hs-glow {
+    0%,
+    64% {
+      box-shadow: none;
+    }
+    72% {
+      box-shadow:
+        0 0 0 2px var(--brand-accent),
+        0 0 30px -4px var(--brand-accent);
+    }
+    100% {
+      box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+  }
+</style>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const root of document.querySelectorAll<HTMLElement>('[data-hs]')) {
+    if (reduce) continue;
+    const names = [...root.querySelectorAll<HTMLElement>('.hs-name')];
+    const traces = [...root.querySelectorAll<SVGElement>('.hs-ftrace')];
+    const pills = [...root.querySelectorAll<HTMLElement>('.hs-pill')];
+    const ch = root.querySelector<HTMLElement>('.hs-ch');
+    const n = names.length;
+    if (!n) continue;
+    let i = 0;
+    let timer = 0;
+    const run = () => {
+      [names, traces, pills].forEach((list) => list.forEach((el, k) => el.classList.toggle('is-active', k === i)));
+      if (ch) ch.textContent = String(i + 1);
+      root.style.setProperty('--step', String(i));
+      root.classList.remove('is-run');
+      void root.offsetWidth;
+      root.classList.add('is-run');
+    };
+    const loop = () => {
+      run();
+      timer = window.setTimeout(() => {
+        i = (i + 1) % n;
+        loop();
+      }, 5200);
+    };
+    root.setAttribute('data-anim', '');
+    new IntersectionObserver(([e]) => {
+      clearTimeout(timer);
+      if (e.isIntersecting) loop();
+      else root.classList.remove('is-run');
+    }).observe(root);
+  }
+</script>

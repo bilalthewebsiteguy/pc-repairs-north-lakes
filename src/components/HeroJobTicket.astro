@@ -1,0 +1,225 @@
+---
+/**
+ * Lenovo laptop page hero: a "job ticket" printer. A small receipt printer feeds out a repair ticket
+ * with the brand's REAL logo at the top and one line per part from the WordPress "###" headings.
+ * On a loop the ticket prints, each line gets a gold tick in turn, an orange "Fixed" stamp thumps
+ * down, then the ticket drops away and a new one prints. Each line links to its part on the page.
+ * Words: the part names come from the page (props); only "Job ticket", "OK" and "Fixed" are UI labels.
+ * No JS / reduced motion: the finished ticket (all ticked, stamped), nothing moves.
+ */
+import Check from '@lucide/astro/icons/check';
+import type { BrandPart } from '../lib/brand';
+
+interface Props {
+  parts: BrandPart[];
+  logo?: { src: string; w: number; h: number };
+  brand: string;
+}
+const { parts, logo, brand } = Astro.props;
+
+// a decorative barcode (fixed pattern, so the build is stable)
+const bars = [2, 1, 3, 1, 1, 2, 4, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2, 4, 1, 1, 2, 3, 1, 2, 1, 1, 4, 2, 1, 3, 1, 2];
+let bx = 0;
+const barRects = bars.map((w, i) => {
+  const r = { x: bx, w, dark: i % 2 === 0 };
+  bx += w;
+  return r;
+});
+---
+
+<div class="jt relative mx-auto w-full max-w-[30rem]" data-jt>
+  <!-- blueprint crop marks -->
+  <span class="pointer-events-none absolute -top-4 -left-4 h-6 w-6 border-t-2 border-l-2 border-accent/60" aria-hidden="true"></span>
+  <span class="pointer-events-none absolute -top-4 -right-4 h-6 w-6 border-t-2 border-r-2 border-accent/60" aria-hidden="true"></span>
+  <span class="pointer-events-none absolute -bottom-4 -left-4 h-6 w-6 border-b-2 border-l-2 border-accent/60" aria-hidden="true"></span>
+  <span class="pointer-events-none absolute -right-4 -bottom-4 h-6 w-6 border-r-2 border-b-2 border-accent/60" aria-hidden="true"></span>
+
+  <!-- the printer -->
+  <div class="relative z-20 rounded-[1.6rem] bg-primary-deep px-5 pt-4 pb-5 shadow-panel ring-1 ring-white/15">
+    <div class="flex items-center gap-3">
+      <span class="jt-led size-2.5 rounded-full bg-accent shadow-[0_0_10px_var(--brand-accent)]" aria-hidden="true"></span>
+      <span class="font-display text-[11px] font-extrabold tracking-[0.2em] text-white/60 uppercase">Job ticket</span>
+      <span class="ml-auto flex items-center gap-1.5" aria-hidden="true">
+        <span class="h-2 w-6 rounded-full bg-white/15"></span>
+        <span class="size-4 rounded-full bg-cta/90 ring-2 ring-white/10"></span>
+      </span>
+    </div>
+    <!-- paper slot with the print head light -->
+    <div class="relative mt-4 h-3 overflow-hidden rounded-full bg-ink ring-1 ring-black/30" aria-hidden="true">
+      <span class="jt-head absolute inset-y-0 left-0 w-12 rounded-full bg-accent/80 blur-[3px]"></span>
+    </div>
+  </div>
+
+  <!-- the ticket feeds out of the slot -->
+  <div class="relative z-10 mx-auto -mt-2 w-[88%] overflow-hidden pb-3">
+    <div class="jt-paper relative bg-white px-5 pt-6 pb-9 text-ink shadow-[0_18px_30px_-12px_rgb(0_0_0/0.45)] sm:px-6">
+      <div class="flex items-center justify-between gap-4">
+        {
+          logo ? (
+            <img src={logo.src} width={logo.w} height={logo.h} alt={brand} class="h-6 w-auto max-w-[8rem] object-contain" loading="eager" decoding="async" />
+          ) : (
+            <span class="font-display text-lg font-extrabold">{brand}</span>
+          )
+        }
+        <span class="font-mono text-[11px] font-bold tracking-[0.18em] text-slate-500 uppercase">Job ticket</span>
+      </div>
+      <div class="my-4 border-t-2 border-dashed border-slate-300" aria-hidden="true"></div>
+
+      <ol class="space-y-0.5" role="list">
+        {
+          parts.map((part, i) => (
+            <li class="jt-row" style={`--i:${i}`}>
+              <a href={`#${part.id}`} class="group flex items-center gap-3 rounded-md py-1.5 transition hover:bg-primary-tint">
+                <span class="jt-box grid size-5 shrink-0 place-items-center rounded-[5px] bg-accent text-ink" aria-hidden="true">
+                  <Check size={13} stroke-width={3.5} />
+                </span>
+                <span class="font-mono text-[13px] leading-tight font-bold whitespace-nowrap group-hover:text-primary sm:text-sm">{part.title}</span>
+                <span class="mb-1 min-w-4 flex-1 self-end border-b-2 border-dotted border-slate-300" aria-hidden="true" />
+                <span class="jt-ok font-mono text-xs font-extrabold text-primary" aria-hidden="true">OK</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+
+      <div class="my-4 border-t-2 border-dashed border-slate-300" aria-hidden="true"></div>
+      <div class="flex items-end justify-between gap-4">
+        <svg viewBox={`0 0 ${bx} 10`} preserveAspectRatio="none" class="h-9 w-32 text-ink/80" aria-hidden="true">
+          {barRects.filter((r) => r.dark).map((r) => <rect x={r.x} y="0" width={r.w} height="10" fill="currentColor" />)}
+        </svg>
+        <span
+          class="jt-stamp -mb-1 inline-block -rotate-12 rounded-lg px-3 py-1 font-display text-2xl font-extrabold tracking-[0.12em] text-cta uppercase ring-[3px] ring-cta"
+          aria-hidden="true"
+        >
+          Fixed
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* zig-zag torn edge at the bottom of the ticket */
+  .jt-paper {
+    --tooth: 14px;
+    -webkit-mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 7px repeat-x;
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 7px repeat-x;
+    transition: transform 1.5s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  .jt-head {
+    opacity: 0;
+  }
+  .jt-stamp {
+    transition:
+      opacity 0.2s ease,
+      transform 0.28s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+
+  /* --- animated states (only when the script runs and motion is allowed) --- */
+  [data-anim] .jt-paper {
+    transform: translateY(-102%);
+  }
+  [data-anim].is-out .jt-paper {
+    transform: none;
+  }
+  [data-anim].is-tear .jt-paper {
+    transform: translateY(108%) rotate(2deg);
+    transition: transform 0.7s ease-in;
+  }
+  [data-anim].no-tx .jt-paper,
+  [data-anim].no-tx .jt-stamp {
+    transition: none;
+  }
+  [data-anim].is-printing .jt-head {
+    opacity: 1;
+    animation: jt-head 0.5s ease-in-out infinite alternate;
+  }
+  [data-anim].is-printing .jt-led {
+    animation: jt-blink 0.35s steps(2) infinite;
+  }
+  [data-anim] .jt-row:not(.is-done) .jt-box {
+    background: transparent;
+    color: transparent;
+    box-shadow: inset 0 0 0 2px var(--color-slate-300);
+  }
+  [data-anim] .jt-row:not(.is-done) .jt-ok {
+    opacity: 0;
+  }
+  [data-anim] .jt-row.is-done .jt-box {
+    animation: jt-pop 0.35s ease-out;
+  }
+  [data-anim]:not(.is-stamped) .jt-stamp {
+    opacity: 0;
+    transform: rotate(-12deg) scale(1.9);
+  }
+
+  @keyframes jt-head {
+    to {
+      left: calc(100% - 3rem);
+    }
+  }
+  @keyframes jt-blink {
+    50% {
+      opacity: 0.2;
+    }
+  }
+  @keyframes jt-pop {
+    from {
+      transform: scale(0.4);
+    }
+  }
+</style>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const root of document.querySelectorAll<HTMLElement>('[data-jt]')) {
+    if (reduce) continue; // the finished ticket stays on screen
+    const rows = [...root.querySelectorAll<HTMLElement>('.jt-row')];
+    const PRINT = 1500;
+    const STEP = 560;
+    const HOLD = 3200;
+    const TEAR = 750;
+    let timers: number[] = [];
+    const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+
+    const cycle = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      // reset instantly (no transition), then start printing
+      root.classList.add('no-tx');
+      root.classList.remove('is-out', 'is-tear', 'is-stamped');
+      rows.forEach((r) => r.classList.remove('is-done'));
+      void root.offsetWidth;
+      root.classList.remove('no-tx');
+      root.classList.add('is-out', 'is-printing');
+      at(PRINT, () => root.classList.remove('is-printing'));
+      rows.forEach((r, i) => at(PRINT + 150 + i * STEP, () => r.classList.add('is-done')));
+      const stamp = PRINT + 150 + rows.length * STEP + 200;
+      at(stamp, () => root.classList.add('is-stamped'));
+      at(stamp + HOLD, () => root.classList.add('is-tear'));
+      at(stamp + HOLD + TEAR, cycle);
+    };
+
+    root.setAttribute('data-anim', '');
+    // only run while the hero is on screen
+    let running = false;
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !running) {
+        running = true;
+        cycle();
+      } else if (!e.isIntersecting && running) {
+        running = false;
+        timers.forEach(clearTimeout);
+        timers = [];
+        // park on the finished ticket while off screen
+        root.classList.add('no-tx', 'is-out', 'is-stamped');
+        root.classList.remove('is-tear', 'is-printing');
+        rows.forEach((r) => r.classList.add('is-done'));
+      }
+    }).observe(root);
+  }
+</script>

@@ -17,6 +17,8 @@ import OtherServicesTemplate from '../components/templates/OtherServicesTemplate
 import VirusTemplate from '../components/templates/VirusTemplate.astro';
 import VirusNorthLakesTemplate from '../components/templates/VirusNorthLakesTemplate.astro';
 import BrandTemplate from '../components/templates/BrandTemplate.astro';
+import LenovoTemplate from '../components/templates/LenovoTemplate.astro';
+import HpTemplate from '../components/templates/HpTemplate.astro';
 import PostTemplate from '../components/templates/PostTemplate.astro';
 import { pageHeading } from '../lib/heading';
 
@@ -64,6 +66,10 @@ const isSuburb = kind === 'page' && entry.data.slug.startsWith('computer-repairs
       <VirusTemplate heading={heading} body={entry.body ?? ''} />
     ) : entry.data.path === '/virus-spyware-malware-removal-north-lakes/' ? (
       <VirusNorthLakesTemplate heading={heading} body={entry.body ?? ''} />
+    ) : entry.data.path === '/lenovo-laptop-common-problems/' ? (
+      <LenovoTemplate data={entry.data} heading={heading} body={entry.body ?? ''} />
+    ) : entry.data.path === '/hp-laptops-common-problems/' ? (
+      <HpTemplate data={entry.data} heading={heading} body={entry.body ?? ''} />
     ) : entry.data.path === '/dell-laptop-common-problems/' ? (
       <BrandTemplate data={entry.data} heading={heading} body={entry.body ?? ''} />
     ) : entry.data.path === '/about-us/' ? (

@@ -1,0 +1,476 @@
+---
+// Lenovo laptop page (/lenovo-laptop-common-problems/). Its own look, different from the DELL page.
+// Words come from the exported WordPress page (src/lib/brand.ts) - nothing is typed here except a few
+// short UI labels ("Parts we fix", "Press a key", "Repair checklist", button text).
+// Layout:
+//   1. Hero: a receipt printer feeding out a repair "job ticket" (HeroJobTicket) - one line per part.
+//   2. Intro + part chips (jump to each part), call card pinned on the right.
+//   3. Dark: an open laptop. Each "###" part is a 3D keycap on the keyboard (the touchpad part IS the
+//      touchpad); pressing one shows that part's full WordPress text on the screen. Without JS every
+//      part shows on the screen, one after another.
+//   4. Light: the repair lists as two clipboards with gold-ticked checklists.
+//   5. Areas we serve, then the call band.
+import Check from '@lucide/astro/icons/check';
+import ClipboardCheck from '@lucide/astro/icons/clipboard-check';
+import FileText from '@lucide/astro/icons/file-text';
+import Phone from '@lucide/astro/icons/phone';
+import BrandAreas from '../BrandAreas.astro';
+import CtaBand from '../CtaBand.astro';
+import HeroJobTicket from '../HeroJobTicket.astro';
+import SideCallCard from '../SideCallCard.astro';
+import { site } from '../../config/site';
+import { brandFacts, brandLogo, brandParts, brandSections } from '../../lib/brand';
+import { listIcon, partIcon } from '../../lib/brand-icons';
+
+interface Props {
+  data: { slug: string };
+  heading: string; // the page's single H1 (the WordPress page had none, so this is the page title)
+  body: string; // raw exported markdown of the page
+}
+const { data, heading, body } = Astro.props;
+const parts = brandParts(body);
+const facts = brandFacts(body);
+const logo = brandLogo(data.slug);
+const brand = heading.split(' ')[0];
+const split = heading.match(/^(.+?)\s+(Common Problems)$/i);
+const p = await brandSections(body);
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const linkStyle =
+  '[&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:decoration-accent [&_a]:decoration-2 [&_a]:underline-offset-4';
+const chips = ['bg-primary text-white', 'bg-accent text-ink', 'bg-cta text-white'];
+
+// keyboard: every part is a keycap, except a touchpad part, which becomes the touchpad itself
+const keyParts = p.parts.map((part, i) => ({ part, i })).filter(({ part }) => part.key !== 'touchpad');
+const padPart = p.parts.map((part, i) => ({ part, i })).find(({ part }) => part.key === 'touchpad');
+---
+
+<!-- 1. Hero -->
+<section class="relative isolate overflow-hidden bg-primary text-white">
+  <div
+    class="pointer-events-none absolute inset-0 -z-10 opacity-[0.09] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(to_right,transparent,black_45%)]"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="pointer-events-none absolute -right-40 -bottom-40 -z-10 size-[34rem] rounded-full bg-accent/[0.09] blur-3xl" aria-hidden="true"></div>
+
+  <div class="container-site grid grid-cols-1 items-center gap-14 py-14 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12 lg:py-16">
+    <div>
+      <h1 class="font-display text-[2.5rem] leading-[1.02] font-extrabold tracking-[-0.02em] text-white sm:text-6xl xl:text-[4.1rem]">
+        {
+          split ? (
+            <>
+              {split[1]}{' '}
+              <span class="relative inline-block text-accent">
+                {split[2]}
+                <svg class="absolute -bottom-2 left-0 h-3 w-full" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M2 9 C 50 2, 150 2, 198 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                </svg>
+              </span>
+            </>
+          ) : (
+            heading
+          )
+        }
+      </h1>
+
+      {
+        facts.length > 0 && (
+          <ul class="mt-8 space-y-2.5" role="list">
+            {facts.map((f) => (
+              <li class="flex items-center gap-3 text-lg text-white/90">
+                <span class="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-ink">
+                  <Check size={14} stroke-width={3.5} aria-hidden="true" />
+                </span>
+                <span class="first-letter:uppercase">{f}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+        <a href={`tel:${site.phone.tel}`} class="btn-cta min-h-13 px-6 text-base sm:text-lg">
+          <Phone size={19} aria-hidden="true" /> Call {site.phone.display}
+        </a>
+        <a href={site.quoteUrl} class="btn-outline-light min-h-13 px-6 text-base sm:text-lg">
+          <FileText size={18} aria-hidden="true" /> Get a Quote
+        </a>
+      </div>
+    </div>
+    <div class="w-full px-4 sm:px-0">
+      <HeroJobTicket parts={parts} logo={logo} brand={brand} />
+    </div>
+  </div>
+</section>
+
+<!-- 2. Intro + part chips, call card on the right -->
+<section class="section relative isolate overflow-x-clip bg-white">
+  <div
+    class="pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:radial-gradient(color-mix(in_oklab,var(--brand-primary),transparent_84%)_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="container-site grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+    <div class="min-w-0">
+      {
+        p.intro.length > 0 && (
+          <div class="relative overflow-hidden rounded-3xl bg-primary-tint p-7 ring-1 ring-primary-soft sm:p-10">
+            <span class="absolute top-0 left-0 h-1.5 w-full bg-[linear-gradient(90deg,var(--brand-primary)_0_33%,var(--brand-accent)_33%_66%,var(--brand-cta)_66%)]" aria-hidden="true" />
+            {logo && <img src={logo.src} width={logo.w} height={logo.h} alt="" class="mb-6 h-7 w-auto max-w-[9rem] object-contain" loading="lazy" decoding="async" />}
+            <div
+              class:list={['space-y-5 font-display text-xl leading-snug font-bold text-ink sm:text-2xl [&_strong]:text-primary', linkStyle]}
+              set:html={p.intro.join('')}
+            />
+          </div>
+        )
+      }
+
+      {
+        p.parts.length > 0 && (
+          <div class="mt-12">
+            <p class="flex items-center gap-3 font-display text-xs font-extrabold tracking-[0.18em] text-cta uppercase">
+              <span class="h-0.5 w-8 rounded-full bg-cta" aria-hidden="true" /> Parts we fix
+            </p>
+            <ul class="mt-6 flex flex-wrap gap-3" role="list">
+              {p.parts.map((part, i) => {
+                const Icon = partIcon(part.key);
+                return (
+                  <li>
+                    <a
+                      href={`#${part.id}`}
+                      class="group flex items-center gap-3 rounded-2xl bg-white py-2.5 pr-5 pl-2.5 ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lift hover:ring-primary/30"
+                    >
+                      <span class:list={['grid size-10 shrink-0 place-items-center rounded-xl transition group-hover:rotate-[-6deg]', chips[i % 3]]}>
+                        <Icon size={19} aria-hidden="true" />
+                      </span>
+                      <span class="font-display text-[15px] font-bold text-ink group-hover:text-primary">{part.title}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )
+      }
+    </div>
+
+    <div>
+      <div class="lg:sticky lg:top-28">
+        <SideCallCard heading="Talk to a local technician" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Dark: the laptop - press a key, read it on the screen -->
+{
+  p.parts.length > 0 && (
+    <section class="section relative isolate overflow-x-clip bg-ink text-white" aria-label="Parts we fix" data-keys>
+      <div
+        class="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:radial-gradient(white_1.3px,transparent_1.3px)] [background-size:20px_20px]"
+        aria-hidden="true"
+      />
+      <div class="pointer-events-none absolute -top-48 -left-40 -z-10 size-[36rem] rounded-full bg-primary/40 blur-3xl" aria-hidden="true" />
+      <div class="container-site">
+        <p class="flex items-center gap-3 font-display text-xs font-extrabold tracking-[0.18em] text-accent uppercase">
+          <span class="h-0.5 w-8 rounded-full bg-accent" aria-hidden="true" /> Press a key
+        </p>
+
+        <div class="mx-auto mt-8 max-w-5xl">
+          <!-- lid + screen -->
+          <div class="relative rounded-t-[1.75rem] bg-primary-deep p-3 ring-1 ring-white/10 sm:p-4">
+            <span class="absolute top-1.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-white/25 sm:top-2" aria-hidden="true" />
+            <div class="relative isolate min-h-[19rem] overflow-hidden rounded-xl bg-primary sm:min-h-[17rem]" data-screen>
+              <div
+                class="pointer-events-none absolute inset-0 -z-10 opacity-[0.08] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:28px_28px]"
+                aria-hidden="true"
+              />
+              <span class="kb-scan pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-accent/25 to-transparent" aria-hidden="true" />
+              {p.parts.map((part, i) => {
+                const Icon = partIcon(part.key);
+                return (
+                  <div id={`kb-panel-${i}`} role="tabpanel" aria-labelledby={`kb-key-${i}`} data-panel={i} class="kb-panel relative p-6 sm:p-9">
+                    <Icon size={190} stroke-width={1} class="pointer-events-none absolute -right-6 -bottom-8 -z-10 text-white/[0.07]" aria-hidden="true" />
+                    <div class="flex items-center gap-3">
+                      <span class:list={['grid size-11 shrink-0 place-items-center rounded-xl', chips[(i + 1) % 3]]}>
+                        <Icon size={21} aria-hidden="true" />
+                      </span>
+                      <span class="font-display text-sm font-extrabold tracking-[0.14em] text-white/55 tabular-nums">
+                        {pad(i + 1)} / {pad(p.parts.length)}
+                      </span>
+                    </div>
+                    <h3 id={part.id} class="mt-5 scroll-mt-28 font-display text-2xl font-extrabold text-white sm:text-3xl">
+                      {part.title}
+                    </h3>
+                    <div
+                      class="mt-4 max-w-3xl space-y-4 text-[16.5px] leading-relaxed text-white/85 [&_a]:font-semibold [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4"
+                      set:html={part.paras.join('')}
+                    />
+                    {part.contact && (
+                      <div class="mt-6 flex max-w-3xl flex-col gap-4 rounded-2xl bg-cta p-5 sm:flex-row sm:items-center">
+                        <div class="flex-1 font-display text-lg leading-snug font-bold [&_p]:m-0" set:html={part.contact} />
+                        <a href={`tel:${site.phone.tel}`} class="btn min-h-12 shrink-0 bg-white px-5 text-cta hover:brightness-95">
+                          <Phone size={18} aria-hidden="true" /> Call {site.phone.display}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <!-- hinge -->
+          <div class="relative mx-auto h-3 w-[calc(100%+1rem)] -translate-x-2 rounded-b-md bg-gradient-to-b from-white/25 to-white/5 sm:w-[calc(100%+2rem)] sm:-translate-x-4" aria-hidden="true">
+            <span class="absolute top-0 left-1/2 h-1.5 w-24 -translate-x-1/2 rounded-b-lg bg-ink/60" />
+          </div>
+          <!-- keyboard deck -->
+          <div class="rounded-b-[1.75rem] bg-primary-deep px-4 pt-6 pb-6 ring-1 ring-white/10 sm:px-8 sm:pt-8" role="tablist" aria-label="Parts we fix">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+              {keyParts.map(({ part, i }) => {
+                const Icon = partIcon(part.key);
+                return (
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`kb-key-${i}`}
+                    aria-controls={`kb-panel-${i}`}
+                    aria-selected={i === 0 ? 'true' : 'false'}
+                    data-key={i}
+                    class="kb-key group relative flex min-h-[4.75rem] flex-col justify-between rounded-xl bg-gradient-to-b from-white/[0.16] to-white/[0.06] p-3 text-left ring-1 ring-white/15 transition sm:min-h-[5.5rem] sm:p-4"
+                  >
+                    <span class="flex items-start justify-between gap-2">
+                      <Icon size={20} class="text-accent group-aria-selected:text-ink" aria-hidden="true" />
+                      <span class="kb-led size-2 rounded-full bg-white/20" aria-hidden="true" />
+                    </span>
+                    <span class="mt-2 font-display text-[13.5px] leading-tight font-bold sm:text-[15px]">{part.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <!-- the touchpad (a "touchpad" part becomes the pad itself) -->
+            <div class="mt-6 flex justify-center">
+              {padPart ? (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`kb-key-${padPart.i}`}
+                  aria-controls={`kb-panel-${padPart.i}`}
+                  aria-selected={padPart.i === 0 ? 'true' : 'false'}
+                  data-key={padPart.i}
+                  class="kb-pad group flex h-24 w-full max-w-[17rem] flex-col items-center justify-center gap-2 rounded-2xl bg-white/[0.05] text-center ring-1 ring-white/20 transition hover:bg-white/[0.09] aria-selected:bg-accent aria-selected:text-ink aria-selected:ring-accent"
+                >
+                  <span class="kb-cursor text-accent group-aria-selected:text-ink" aria-hidden="true">
+                    {(() => {
+                      const Icon = partIcon('touchpad');
+                      return <Icon size={20} />;
+                    })()}
+                  </span>
+                  <span class="font-display text-[15px] font-bold">{padPart.part.title}</span>
+                </button>
+              ) : (
+                <span class="h-24 w-full max-w-[17rem] rounded-2xl bg-white/[0.05] ring-1 ring-white/20" aria-hidden="true" />
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<!-- 4. The repair lists as clipboards -->
+{
+  p.lists.length > 0 && (
+    <section class="section relative isolate overflow-x-clip bg-primary-tint" aria-label="Repair checklist">
+      <div class="container-site">
+        <p class="flex items-center gap-3 font-display text-xs font-extrabold tracking-[0.18em] text-cta uppercase">
+          <span class="h-0.5 w-8 rounded-full bg-cta" aria-hidden="true" /> Repair checklist
+        </p>
+        <div class="mt-10 grid grid-cols-1 items-start gap-x-8 gap-y-14 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          {p.lists.map((l, li) => {
+            const Icon = listIcon(l.kind);
+            const first = li === 0;
+            return (
+              <div class:list={['space-y-8', li > 1 && 'lg:col-span-2']}>
+                <div class="relative isolate rounded-3xl bg-white px-6 pt-12 pb-7 shadow-soft ring-1 ring-slate-200 sm:px-8 sm:pb-9" data-reveal>
+                  <!-- the clip -->
+                  <span class:list={['absolute -top-5 left-1/2 h-10 w-32 -translate-x-1/2 rounded-xl ring-4 ring-primary-tint', first ? 'bg-primary' : 'bg-cta']} aria-hidden="true">
+                    <span class="absolute top-2 left-1/2 h-2 w-12 -translate-x-1/2 rounded-full bg-ink/40" />
+                  </span>
+                  <Icon size={170} stroke-width={1} class="pointer-events-none absolute -right-6 -bottom-8 -z-10 text-primary/[0.05]" aria-hidden="true" />
+                  <div class="flex items-center gap-4">
+                    <span class:list={['grid size-12 shrink-0 place-items-center rounded-xl', first ? 'bg-primary text-white' : 'bg-cta text-white']}>
+                      <Icon size={22} aria-hidden="true" />
+                    </span>
+                    <p class="flex-1 font-display text-xl leading-snug font-extrabold text-ink sm:text-2xl">{l.label}</p>
+                    <span class="rounded-full bg-primary-tint px-3 py-1 font-display text-sm font-extrabold text-primary tabular-nums" aria-hidden="true">
+                      {l.items.length}
+                    </span>
+                  </div>
+                  <ul class:list={['mt-6 grid grid-cols-1 gap-x-8', first && l.items.length > 10 && 'md:grid-cols-2']} role="list">
+                    {l.items.map((html) => (
+                      <li class="flex items-start gap-3 border-b border-dashed border-slate-200 py-2.5 text-[15.5px] leading-snug text-slate-700">
+                        <span class="mt-px grid size-5 shrink-0 place-items-center rounded-md bg-accent text-ink">
+                          <Check size={13} stroke-width={3.5} aria-hidden="true" />
+                        </span>
+                        <span set:html={html} />
+                      </li>
+                    ))}
+                  </ul>
+                  {l.extra.length > 0 && <div class="mt-5 space-y-3 text-slate-700" set:html={l.extra.join('')} />}
+                </div>
+
+                {li === 1 && (
+                  <div class="relative isolate overflow-hidden rounded-3xl bg-cta p-7 text-white sm:p-8" data-reveal>
+                    <ClipboardCheck size={160} stroke-width={1} class="pointer-events-none absolute -right-8 -bottom-10 -z-10 text-white/[0.12]" aria-hidden="true" />
+                    <p class="font-display text-2xl font-extrabold">Book a repair</p>
+                    <div class="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+                      <a href={`tel:${site.phone.tel}`} class="btn min-h-13 bg-white px-6 text-cta hover:brightness-95">
+                        <Phone size={18} aria-hidden="true" /> Call {site.phone.display}
+                      </a>
+                      <a href={site.quoteUrl} class="btn-outline-light min-h-13 px-6">
+                        <FileText size={18} aria-hidden="true" /> Get a Quote
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<!-- 5. Areas we serve -->
+<BrandAreas title={p.areasTitle} id={p.areasId} areas={p.areas} class="bg-white" />
+
+<CtaBand />
+
+<style>
+  /* keycaps: a thick bottom edge that sinks when the key is pressed */
+  .kb-key {
+    box-shadow:
+      0 6px 0 0 rgb(0 0 0 / 0.45),
+      0 10px 18px -6px rgb(0 0 0 / 0.5);
+  }
+  .kb-key:hover {
+    background-color: rgb(255 255 255 / 0.06);
+  }
+  .kb-key[aria-selected='true'] {
+    transform: translateY(4px);
+    background: var(--brand-accent);
+    color: var(--brand-ink);
+    box-shadow:
+      0 2px 0 0 color-mix(in oklab, var(--brand-accent), black 45%),
+      0 0 24px -4px var(--brand-accent);
+  }
+  .kb-key[aria-selected='true'] .kb-led {
+    background: var(--brand-cta);
+    box-shadow: 0 0 8px var(--brand-cta);
+  }
+
+  /* JS on: one part on the screen at a time */
+  :global(.js) .kb-panel:not(.is-active) {
+    display: none;
+  }
+  .kb-panel + .kb-panel {
+    border-top: 1px dashed rgb(255 255 255 / 0.15);
+  }
+  :global(.js) .kb-panel + .kb-panel {
+    border-top: 0;
+  }
+  .kb-panel.is-active {
+    animation: kb-in 0.35s ease-out both;
+  }
+  [data-screen].is-flash .kb-scan {
+    animation: kb-scan 0.6s ease-out;
+  }
+  .kb-pad[aria-selected='true'] .kb-cursor {
+    animation: kb-cursor 1.6s ease-in-out infinite;
+  }
+  @keyframes kb-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes kb-scan {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(300%);
+    }
+  }
+  @keyframes kb-cursor {
+    50% {
+      transform: translate(6px, -4px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kb-panel.is-active,
+    [data-screen].is-flash .kb-scan,
+    .kb-pad[aria-selected='true'] .kb-cursor {
+      animation: none;
+    }
+    .kb-key[aria-selected='true'] {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  // Keyboard: press a key (or the touchpad) to show that part on the screen. Links to a part's #id
+  // (hero ticket, part chips) press its key and scroll to the laptop.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-keys]')) {
+    const keys = [...root.querySelectorAll<HTMLButtonElement>('[data-key]')].sort((a, b) => Number(a.dataset.key) - Number(b.dataset.key));
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const screen = root.querySelector<HTMLElement>('[data-screen]');
+    const show = (i: number, focus = false) => {
+      keys.forEach((k) => {
+        const on = Number(k.dataset.key) === i;
+        k.setAttribute('aria-selected', String(on));
+        k.tabIndex = on ? 0 : -1;
+        if (on && focus) k.focus();
+      });
+      panels.forEach((pn) => pn.classList.toggle('is-active', Number(pn.dataset.panel) === i));
+      if (screen) {
+        screen.classList.remove('is-flash');
+        void screen.offsetWidth;
+        screen.classList.add('is-flash');
+      }
+    };
+    keys.forEach((k, pos) => {
+      k.addEventListener('click', () => show(Number(k.dataset.key)));
+      k.addEventListener('keydown', (e) => {
+        const next = (d: number) => keys[(pos + d + keys.length) % keys.length];
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') (e.preventDefault(), show(Number(next(1).dataset.key), true));
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') (e.preventDefault(), show(Number(next(-1).dataset.key), true));
+      });
+    });
+
+    const openHash = (hash: string, scroll: boolean) => {
+      const id = decodeURIComponent(hash.replace(/^#/, ''));
+      if (!id) return false;
+      const target = document.getElementById(id);
+      const panel = target?.closest<HTMLElement>('[data-panel]');
+      if (!panel || !root.contains(panel)) return false;
+      show(Number(panel.dataset.panel));
+      if (scroll) screen?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      return true;
+    };
+    document.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (a && openHash(a.getAttribute('href') ?? '', true)) {
+        e.preventDefault();
+        history.replaceState(null, '', a.getAttribute('href'));
+      }
+    });
+    window.addEventListener('hashchange', () => openHash(location.hash, true));
+    if (!openHash(location.hash, true)) show(0);
+    screen?.classList.remove('is-flash');
+  }
+</script>
