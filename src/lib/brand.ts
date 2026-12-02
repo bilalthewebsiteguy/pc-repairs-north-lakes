@@ -69,10 +69,11 @@ const paragraphs = (s: string) =>
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
-const inline = async (s: string) => (await md(s)).replace(/^\s*<p>|<\/p>\s*$/g, '').trim();
+export const inline = async (s: string) => (await md(s)).replace(/^\s*<p>|<\/p>\s*$/g, '').trim();
 
 export interface BrandPartFull extends BrandPart {
   paras: string[]; // HTML, one per paragraph (unchanged, including any leftover WordPress text)
+  raw: string[]; // the same paragraphs as raw markdown (for templates that split them further)
   contact?: string; // a "Contact ..." paragraph that followed this part (shown as a call tile)
 }
 export interface BrandList {
@@ -87,8 +88,11 @@ export async function brandSections(body: string) {
   const top = iAreas < 0 ? body : body.slice(0, iAreas);
   const areasRaw = iAreas < 0 ? '' : body.slice(iAreas);
 
-  // the repair lists start at the first "Our ... repairs include:" line
-  const iLists = top.search(/^Our .+ include:\s*$/m);
+  // the repair lists start at the first "Our ... repairs include:" line, or at the first "– " line when a
+  // list has no label (ACER: the hardware list follows the last part directly)
+  let iLists = top.search(/^Our .+ include:\s*$/m);
+  const iDash = top.search(/^[–-]\s+/m);
+  if (iDash >= 0 && (iLists < 0 || iDash < iLists)) iLists = iDash;
   const partsRaw = iLists < 0 ? top : top.slice(0, iLists);
   const listsRaw = iLists < 0 ? '' : top.slice(iLists);
 
@@ -103,10 +107,11 @@ export async function brandSections(body: string) {
       const iContact = ps.findIndex((p, i) => i > 0 && /^Contact /.test(p));
       const contact = iContact > 0 ? await md(ps[iContact]) : undefined;
       const rest = ps.filter((_, i) => i !== iContact);
-      return { title, id: slug(title), key: partKey(title), paras: await Promise.all(rest.map(md)), contact };
+      return { title, id: slug(title), key: partKey(title), paras: await Promise.all(rest.map(md)), raw: rest, contact };
     }),
   );
 
+  const listContacts: string[] = [];
   // repair lists: "Our software repairs include:" / "Our hardware repairs include:" + "– " lines
   const lists: BrandList[] = await Promise.all(
     listsRaw
@@ -114,8 +119,10 @@ export async function brandSections(body: string) {
       .filter((b) => b.trim())
       .map(async (b) => {
         const nl = b.indexOf('\n');
-        const label = (nl < 0 ? b : b.slice(0, nl)).trim();
-        const rest = nl < 0 ? '' : b.slice(nl + 1);
+        const first = (nl < 0 ? b : b.slice(0, nl)).trim();
+        const labelled = /^Our .+ include:$/.test(first);
+        const label = labelled ? first : ''; // '' = the WordPress list had no label (ACER hardware list)
+        const rest = labelled ? (nl < 0 ? '' : b.slice(nl + 1)) : b;
         const lines = rest.split('\n').map((l) => l.trim());
         const items = lines.filter((l) => /^[–-]\s+/.test(l)).map((l) => l.replace(/^[–-]\s+/, '').trim());
         const other = paragraphs(
@@ -124,7 +131,14 @@ export async function brandSections(body: string) {
             .filter((l) => !/^\s*[–-]\s+/.test(l))
             .join('\n'),
         );
-        const kind = /software/i.test(label) ? 'software' : /hardware/i.test(label) ? 'hardware' : 'other';
+        const kind = /software/i.test(label)
+          ? 'software'
+          : /hardware/i.test(label) || (!label && items.some((i) => /not turning on|motherboard/i.test(i)))
+            ? 'hardware'
+            : 'other';
+        // a "Contact ..." line after a list (ACER) is returned separately (shown as a call tile)
+        const iContact = other.findIndex((x) => /^Contact /.test(x));
+        if (iContact >= 0) listContacts.push(await md(other.splice(iContact, 1)[0]));
         return { label, kind, items: await Promise.all(items.map(inline)), extra: await Promise.all(other.map(md)) } as BrandList;
       }),
   );
@@ -144,5 +158,5 @@ export async function brandSections(body: string) {
       };
     });
 
-  return { intro, parts, lists, areasTitle, areasId: slug(areasTitle), areas };
+  return { intro, parts, lists, listContacts, areasTitle, areasId: slug(areasTitle), areas };
 }

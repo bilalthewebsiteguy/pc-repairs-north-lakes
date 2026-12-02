@@ -1,0 +1,451 @@
+---
+/**
+ * ACER laptop page hero: a robotic repair arm. An open laptop is drawn in isometric 3D on the bench;
+ * each part from the page's "###" headings has an orange fault ring on the laptop. A gold robot arm
+ * (shoulder, elbow, soldering tip) swings to one part at a time, throws sparks, and the fault ring turns
+ * into a gold tick. The laptop's screen is a live repair checklist (brand's REAL logo on top): each
+ * part's row flips from orange to gold as it is fixed. When all are fixed it holds, resets and loops.
+ * The fault rings are links to each part's section.
+ * Words: part names from the page (props); "Fixing", "Fixed" are UI labels.
+ * No JS / reduced motion: the arm rests on the first part, nothing moves.
+ */
+import type { BrandPart, PartKey } from '../lib/brand';
+
+interface Props {
+  parts: BrandPart[];
+  logo?: { src: string; w: number; h: number };
+  brand: string;
+}
+const { parts, logo, brand } = Astro.props;
+
+// ---- isometric projection (viewBox 0 0 520 428). Laptop base: x 0..300 (width), y 0..200 (depth), z up.
+const CX = 212;
+const CY = 215;
+const iso = (x: number, y: number, z: number): [number, number] => [CX + (x - y) * 0.71, CY + (x + y) * 0.41 - z * 0.82];
+const pt = (x: number, y: number, z: number) => iso(x, y, z).map((n) => n.toFixed(1)).join(',');
+const poly = (...p: [number, number, number][]) => p.map((q) => pt(...q)).join(' ');
+const T = 12; // base thickness
+const yl = (z: number) => -0.25 * (z - T); // the lid leans back a little
+const LID = 200;
+
+// keyboard keys (on the top face)
+const keys: string[] = [];
+const KC = 12;
+const KR = 4;
+for (let r = 0; r < KR; r++) {
+  for (let c = 0; c < KC; c++) {
+    const x0 = 30 + c * 20 + 2;
+    const y0 = 22 + r * 22 + 2;
+    keys.push(poly([x0, y0, T], [x0 + 16, y0, T], [x0 + 16, y0 + 18, T], [x0, y0 + 18, T]));
+  }
+}
+
+// screen plane: flat content (300 x 190, y downwards) mapped onto the lid
+const sx0 = iso(0, yl(LID - 10), LID - 10);
+const screenMatrix = `matrix(0.71 0.41 -0.1775 0.9225 ${sx0[0].toFixed(1)} ${sx0[1].toFixed(1)})`;
+
+// where each part sits (the tool tip goes here)
+const SPOT: Record<PartKey | 'other', [number, number]> = {
+  lcd: iso(150, yl(120), 120),
+  inverter: iso(150, yl(30), 30),
+  keyboard: iso(170, 60, T),
+  touchpad: iso(150, 158, T),
+  motherboard: iso(60, 150, T),
+  dcjack: iso(300, 160, 6),
+  overheat: iso(300, 70, 6),
+  other: iso(150, 100, T),
+};
+const spots = parts.map((p) => SPOT[p.key ?? 'other']);
+
+// ---- the arm (2 links). Base pivot on a pedestal at the right of the bench.
+const B: [number, number] = [482, 252];
+const L1 = 174;
+const L2 = 172;
+const TOOL = 34;
+function pose([tx, ty]: [number, number]) {
+  const wx = tx;
+  const wy = ty - TOOL;
+  const dx = wx - B[0];
+  const dy = wy - B[1];
+  const d = Math.min(Math.hypot(dx, dy), L1 + L2 - 1);
+  const a = Math.atan2(dy, dx);
+  const k = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+  // elbow up (the smaller y)
+  const e1: [number, number] = [B[0] + L1 * Math.cos(a - k), B[1] + L1 * Math.sin(a - k)];
+  const e2: [number, number] = [B[0] + L1 * Math.cos(a + k), B[1] + L1 * Math.sin(a + k)];
+  const e = e1[1] < e2[1] ? e1 : e2;
+  return { e, w: [wx, wy] as [number, number] };
+}
+const start = pose(spots[0] ?? [300, 200]);
+const f = (n: number) => n.toFixed(1);
+const ROW_H = 18;
+---
+
+<div
+  class="ra relative mx-auto w-full max-w-[34rem]"
+  data-ra
+  data-spots={JSON.stringify(spots.map(([x, y]) => [Math.round(x), Math.round(y)]))}
+  data-arm={JSON.stringify({ B, L1, L2, TOOL })}
+>
+  <div class="relative rounded-[1.75rem] bg-primary-deep p-3 shadow-panel ring-1 ring-white/15 sm:p-4">
+    <div class="relative overflow-hidden rounded-2xl bg-ink ring-1 ring-white/10">
+      <div
+        class="pointer-events-none absolute inset-0 opacity-[0.08] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:16px_16px]"
+        aria-hidden="true"
+      >
+      </div>
+
+      <!-- status -->
+      <div class="absolute top-3 left-3 z-10 flex max-w-[70%] items-center gap-2 rounded-full bg-primary-deep/90 py-1 pr-3 pl-1 ring-1 ring-white/15" aria-hidden="true">
+        <span class="ra-state rounded-full bg-cta px-2 py-0.5 font-display text-[10px] font-extrabold tracking-[0.12em] text-white uppercase">
+          <span class="ra-fixing">Fixing</span><span class="ra-done">Fixed</span>
+        </span>
+        <span class="relative min-w-0 font-display text-xs font-bold text-white sm:text-[13px]">
+          {parts.map((part, i) => <span class:list={['ra-name block truncate', i === 0 && 'is-active']}>{part.title}</span>)}
+        </span>
+      </div>
+      <span class="absolute top-3 right-3 z-10 rounded-full bg-white/10 px-2.5 py-1 font-mono text-xs font-bold text-white/70 tabular-nums" aria-hidden="true">
+        <span class="ra-count text-accent">0</span>/{parts.length}
+      </span>
+
+      <svg viewBox="0 0 520 428" class="relative block h-auto w-full" aria-label={`${brand} laptop`}>
+        <defs>
+          <radialGradient id="ra-glow">
+            <stop offset="0" stop-color="var(--brand-accent)" stop-opacity="0.9" />
+            <stop offset="1" stop-color="var(--brand-accent)" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="ra-scr" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="color-mix(in oklab, var(--brand-primary), black 25%)" />
+            <stop offset="1" stop-color="var(--brand-ink)" />
+          </linearGradient>
+        </defs>
+
+        <!-- bench shadow -->
+        <ellipse cx="220" cy="402" rx="215" ry="22" fill="black" fill-opacity="0.3" />
+
+        <g stroke-linejoin="round">
+          <!-- base: right side, front, top -->
+          <polygon points={poly([300, 0, 0], [300, 200, 0], [300, 200, T], [300, 0, T])} fill="color-mix(in oklab, var(--brand-primary), black 45%)" stroke="rgb(255 255 255 / 0.45)" stroke-width="1.5" />
+          <polygon points={poly([0, 200, 0], [300, 200, 0], [300, 200, T], [0, 200, T])} fill="color-mix(in oklab, var(--brand-primary), black 55%)" stroke="rgb(255 255 255 / 0.45)" stroke-width="1.5" />
+          <polygon points={poly([0, 0, T], [300, 0, T], [300, 200, T], [0, 200, T])} fill="color-mix(in oklab, var(--brand-primary), black 25%)" stroke="rgb(255 255 255 / 0.55)" stroke-width="1.8" />
+          <!-- ports + vents on the right side -->
+          <polygon points={poly([300, 150, 3], [300, 170, 3], [300, 170, 9], [300, 150, 9])} fill="var(--brand-ink)" stroke="rgb(255 255 255 / 0.5)" stroke-width="1" />
+          {[40, 52, 64, 76, 88].map((y) => <line x1={iso(300, y, 3)[0]} y1={iso(300, y, 3)[1]} x2={iso(300, y + 6, 9)[0]} y2={iso(300, y + 6, 9)[1]} stroke="rgb(255 255 255 / 0.4)" stroke-width="1.5" />)}
+          <!-- keyboard + touchpad -->
+          {keys.map((k) => <polygon points={k} fill="rgb(255 255 255 / 0.1)" stroke="rgb(255 255 255 / 0.32)" stroke-width="0.8" />)}
+          <polygon points={poly([110, 128, T], [190, 128, T], [190, 186, T], [110, 186, T])} fill="rgb(255 255 255 / 0.06)" stroke="rgb(255 255 255 / 0.45)" stroke-width="1.2" />
+
+          <!-- lid: right edge, then the screen side -->
+          <polygon
+            points={poly([300, yl(T), T], [300, yl(T) - 8, T], [300, yl(LID) - 8, LID], [300, yl(LID), LID])}
+            fill="color-mix(in oklab, var(--brand-primary), black 50%)"
+            stroke="rgb(255 255 255 / 0.45)"
+            stroke-width="1.5"
+          />
+          <polygon points={poly([0, yl(T), T], [300, yl(T), T], [300, yl(LID), LID], [0, yl(LID), LID])} fill="color-mix(in oklab, var(--brand-primary), black 40%)" stroke="rgb(255 255 255 / 0.55)" stroke-width="1.8" />
+        </g>
+
+        <!-- the screen: a live repair checklist -->
+        <g transform={screenMatrix}>
+          <rect x="12" y="2" width="276" height="170" rx="3" fill="url(#ra-scr)" stroke="rgb(255 255 255 / 0.25)" stroke-width="1" />
+          {
+            logo ? (
+              <>
+                <rect x="24" y="12" width="74" height="24" rx="5" fill="white" />
+                <image href={logo.src} x="28" y="14" width="66" height="20" preserveAspectRatio="xMidYMid meet" />
+              </>
+            ) : (
+              <text x="24" y="30" font-family="Montserrat Variable, sans-serif" font-weight="800" font-size="16" fill="white">
+                {brand}
+              </text>
+            )
+          }
+          <rect x="108" y="21" width="166" height="6" rx="3" fill="rgb(255 255 255 / 0.12)" />
+          <rect class="ra-bar" x="108" y="21" width="166" height="6" rx="3" fill="var(--brand-accent)" style={`--n:${parts.length}`} />
+          {
+            parts.map((part, i) => {
+              const y = 44 + i * ROW_H;
+              return (
+                <g class:list={['ra-row', i === 0 && 'is-active']} aria-hidden="true">
+                  <rect class="ra-row-bg" x="18" y={y - 1} width="264" height={ROW_H - 3} rx="3" />
+                  <circle class="ra-row-dot" cx="30" cy={y + 6.5} r="5" />
+                  <path class="ra-row-tick" d={`M27 ${y + 6.5} l2.2 2.2 l4 -4.5`} fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  <text x="42" y={y + 10.5} font-family="Montserrat Variable, sans-serif" font-weight="700" font-size="11" fill="white">
+                    {part.title}
+                  </text>
+                </g>
+              );
+            })
+          }
+        </g>
+
+        <!-- fault rings / ticks on the parts (links) -->
+        {
+          parts.map((part, i) => {
+            const [x, y] = spots[i];
+            return (
+              <a href={`#${part.id}`} class="ra-mark" aria-label={part.title}>
+                <title>{part.title}</title>
+                <g transform={`translate(${f(x)} ${f(y)})`}>
+                  <circle r="16" fill="transparent" />
+                  <circle class="ra-ring" r="9" fill="var(--brand-cta)" fill-opacity="0.2" stroke="var(--brand-cta)" stroke-width="2.4" />
+                  <circle class="ra-ok" r="9" fill="var(--brand-accent)" />
+                  <path class="ra-ok" d="M-4 0 l2.8 2.8 l5 -5.6" fill="none" stroke="var(--brand-ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+              </a>
+            );
+          })
+        }
+
+        <!-- the robot arm -->
+        <g class="ra-arm" pointer-events="none" aria-hidden="true">
+          <!-- pedestal -->
+          <path d={`M${B[0] - 26} 414 L${B[0] - 14} ${B[1] + 14} H${B[0] + 14} L${B[0] + 26} 414 Z`} fill="color-mix(in oklab, var(--brand-primary), black 40%)" stroke="var(--brand-accent)" stroke-width="2" stroke-linejoin="round" />
+          <rect x={B[0] - 34} y="410" width="68" height="10" rx="4" fill="color-mix(in oklab, var(--brand-primary), black 48%)" stroke="var(--brand-accent)" stroke-width="2" />
+          <!-- links: gold outline + steel-blue core -->
+          <line data-l="up" x1={B[0]} y1={B[1]} x2={f(start.e[0])} y2={f(start.e[1])} stroke="var(--brand-accent)" stroke-width="20" stroke-linecap="round" />
+          <line data-l="up" x1={B[0]} y1={B[1]} x2={f(start.e[0])} y2={f(start.e[1])} stroke="var(--brand-primary)" stroke-width="13" stroke-linecap="round" />
+          <line data-l="fore" x1={f(start.e[0])} y1={f(start.e[1])} x2={f(start.w[0])} y2={f(start.w[1])} stroke="var(--brand-accent)" stroke-width="16" stroke-linecap="round" />
+          <line data-l="fore" x1={f(start.e[0])} y1={f(start.e[1])} x2={f(start.w[0])} y2={f(start.w[1])} stroke="var(--brand-primary)" stroke-width="10" stroke-linecap="round" />
+          <!-- joints -->
+          <circle cx={B[0]} cy={B[1]} r="15" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="3" />
+          <circle cx={B[0]} cy={B[1]} r="5" fill="var(--brand-cta)" />
+          <g data-j="elbow" transform={`translate(${f(start.e[0])} ${f(start.e[1])})`}>
+            <circle r="12" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="3" />
+            <circle r="4" fill="var(--brand-accent)" />
+          </g>
+          <!-- wrist + soldering tool (hangs straight down to the tip) -->
+          <g data-j="wrist" transform={`translate(${f(start.w[0])} ${f(start.w[1])})`}>
+            <circle r="9" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="3" />
+            <rect x="-6" y="6" width="12" height="16" rx="2" fill="color-mix(in oklab, var(--brand-primary), black 15%)" stroke="var(--brand-accent)" stroke-width="2" />
+            <path d={`M-4 22 L0 ${TOOL - 2} L4 22 Z`} fill="var(--brand-accent)" />
+            <!-- sparks + glow at the tip -->
+            <g class="ra-spark" transform={`translate(0 ${TOOL})`}>
+              <circle r="16" fill="url(#ra-glow)" />
+              <g stroke="var(--brand-accent)" stroke-width="2" stroke-linecap="round">
+                <path d="M0 -4 L0 -12 M3 3 L10 10 M-3 3 L-10 10 M4 -2 L12 -6 M-4 -2 L-12 -6" />
+              </g>
+              <g stroke="var(--brand-cta)" stroke-width="1.6" stroke-linecap="round" class="ra-spark-b">
+                <path d="M6 -6 L11 -13 M-6 -6 L-11 -13 M0 5 L0 13" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<style>
+  .ra-name:not(.is-active) {
+    display: none;
+  }
+  .ra-done,
+  .ra-ok,
+  .ra-spark {
+    display: none;
+  }
+  .ra.is-weld .ra-spark {
+    display: inline;
+  }
+  .ra.is-all .ra-fixing {
+    display: none;
+  }
+  .ra.is-all .ra-done {
+    display: inline;
+  }
+  .ra.is-all .ra-state {
+    background: var(--brand-accent);
+    color: var(--brand-ink);
+  }
+  .ra-mark.is-fixed .ra-ring {
+    display: none;
+  }
+  .ra-mark.is-fixed .ra-ok {
+    display: inline;
+  }
+  .ra-mark:hover .ra-ring,
+  .ra-mark:focus-visible .ra-ring {
+    fill-opacity: 0.5;
+  }
+  .ra-ring {
+    animation: ra-pulse 1.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* checklist rows on the screen */
+  .ra-row-bg {
+    fill: transparent;
+  }
+  .ra-row.is-active .ra-row-bg {
+    fill: rgb(255 255 255 / 0.1);
+  }
+  .ra-row-dot {
+    fill: var(--brand-cta);
+  }
+  .ra-row-tick {
+    stroke: transparent;
+  }
+  .ra-row.is-fixed .ra-row-dot {
+    fill: var(--brand-accent);
+  }
+  .ra-row.is-fixed .ra-row-tick {
+    stroke: var(--brand-ink);
+  }
+  .ra-bar {
+    transform-box: fill-box;
+    transform-origin: left;
+    transform: scaleX(calc(var(--done, 0) / var(--n)));
+    transition: transform 0.5s ease;
+  }
+  .ra.is-weld .ra-spark-b {
+    animation: ra-flick 0.12s steps(2) infinite;
+  }
+  .ra.is-weld .ra-spark {
+    animation: ra-flick 0.2s steps(2) infinite;
+  }
+  @keyframes ra-pulse {
+    50% {
+      transform: scale(1.25);
+    }
+  }
+  @keyframes ra-flick {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ra-ring,
+    .ra.is-weld .ra-spark,
+    .ra.is-weld .ra-spark-b {
+      animation: none;
+    }
+    .ra-bar {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ra]')) {
+    if (reduce) continue;
+    const spots: [number, number][] = JSON.parse(root.dataset.spots ?? '[]');
+    const { B, L1, L2, TOOL } = JSON.parse(root.dataset.arm ?? '{}') as { B: [number, number]; L1: number; L2: number; TOOL: number };
+    const up = [...root.querySelectorAll<SVGLineElement>('[data-l="up"]')];
+    const fore = [...root.querySelectorAll<SVGLineElement>('[data-l="fore"]')];
+    const elbow = root.querySelector<SVGGElement>('[data-j="elbow"]');
+    const wrist = root.querySelector<SVGGElement>('[data-j="wrist"]');
+    const marks = [...root.querySelectorAll<SVGElement>('.ra-mark')];
+    const rows = [...root.querySelectorAll<SVGElement>('.ra-row')];
+    const names = [...root.querySelectorAll<HTMLElement>('.ra-name')];
+    const bar = root.querySelector<SVGElement>('.ra-bar');
+    const count = root.querySelector<HTMLElement>('.ra-count');
+    const n = spots.length;
+    if (!n || !B) continue;
+
+    // 2-link inverse kinematics, elbow up
+    const draw = (tx: number, ty: number) => {
+      const wx = tx;
+      const wy = ty - TOOL;
+      const dx = wx - B[0];
+      const dy = wy - B[1];
+      const d = Math.min(Math.hypot(dx, dy), L1 + L2 - 1);
+      const a = Math.atan2(dy, dx);
+      const k = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+      const e1 = [B[0] + L1 * Math.cos(a - k), B[1] + L1 * Math.sin(a - k)];
+      const e2 = [B[0] + L1 * Math.cos(a + k), B[1] + L1 * Math.sin(a + k)];
+      const [ex, ey] = e1[1] < e2[1] ? e1 : e2;
+      up.forEach((l) => {
+        l.setAttribute('x2', ex.toFixed(1));
+        l.setAttribute('y2', ey.toFixed(1));
+      });
+      fore.forEach((l) => {
+        l.setAttribute('x1', ex.toFixed(1));
+        l.setAttribute('y1', ey.toFixed(1));
+        l.setAttribute('x2', wx.toFixed(1));
+        l.setAttribute('y2', wy.toFixed(1));
+      });
+      elbow?.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)})`);
+      wrist?.setAttribute('transform', `translate(${wx.toFixed(1)} ${wy.toFixed(1)})`);
+    };
+
+    let cur: [number, number] = [...spots[0]];
+    let raf = 0;
+    let timer = 0;
+    let running = false;
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+    const moveTo = (to: [number, number], ms: number, done: () => void) => {
+      const from: [number, number] = [...cur];
+      // lift the tool a little on the way (an arc, not a straight slide)
+      let t0 = 0;
+      const step = (t: number) => {
+        if (!running) return;
+        if (!t0) t0 = t;
+        const p = Math.min(1, (t - t0) / ms);
+        const e = ease(p);
+        cur = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e - Math.sin(p * Math.PI) * 40];
+        draw(...cur);
+        if (p < 1) raf = requestAnimationFrame(step);
+        else done();
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const wait = (ms: number, fn: () => void) => {
+      timer = window.setTimeout(() => running && fn(), ms);
+    };
+
+    let i = 0;
+    let done = 0;
+    const setActive = (k: number) => {
+      [names, rows].forEach((list) => list.forEach((el, j) => el.classList.toggle('is-active', j === k)));
+    };
+    const reset = () => {
+      done = 0;
+      marks.forEach((m) => m.classList.remove('is-fixed'));
+      rows.forEach((r) => r.classList.remove('is-fixed'));
+      root.classList.remove('is-all');
+      bar?.style.setProperty('--done', '0');
+      if (count) count.textContent = '0';
+    };
+    const next = () => {
+      setActive(i);
+      moveTo(spots[i], 1000, () => {
+        root.classList.add('is-weld');
+        wait(1300, () => {
+          root.classList.remove('is-weld');
+          marks[i]?.classList.add('is-fixed');
+          rows[i]?.classList.add('is-fixed');
+          done++;
+          bar?.style.setProperty('--done', String(done));
+          if (count) count.textContent = String(done);
+          i++;
+          if (i < n) wait(350, next);
+          else {
+            root.classList.add('is-all');
+            setActive(-1);
+            moveTo([400, 206], 1100, () =>
+              wait(2200, () => {
+                reset();
+                i = 0;
+                next();
+              }),
+            );
+          }
+        });
+      });
+    };
+
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !running) {
+        running = true;
+        next();
+      } else if (!e.isIntersecting && running) {
+        running = false;
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+        root.classList.remove('is-weld');
+      }
+    }).observe(root);
+  }
+</script>
