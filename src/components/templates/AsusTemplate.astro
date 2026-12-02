@@ -1,0 +1,409 @@
+---
+// ASUS laptop page (/asus-laptop-common-problems/). Its own look, different from the DELL, Lenovo and HP pages.
+// Words come from the exported WordPress page (src/lib/brand.ts) - nothing is typed here except a few
+// short UI labels ("Parts we fix", "Repair cabinet", "Find a repair", the element symbols, button text).
+// Layout:
+//   1. Hero: an X-ray inspection screen; a loupe finds each part in turn (HeroXray).
+//   2. Intro + a small "legend" of element tiles (jump to each part), call card pinned on the right.
+//   3. Light: a "periodic table" of the "###" parts - each part is an element tile (number, symbol,
+//      icon, full WordPress text) in a masonry layout. The "Contact ..." line becomes an orange call tile.
+//   4. Dark: the repair lists as a workshop parts cabinet - every repair is a labelled drawer with a
+//      gold pull handle; one search filters both cabinets.
+//   5. Areas we serve, then the call band.
+import Archive from '@lucide/astro/icons/archive';
+import Check from '@lucide/astro/icons/check';
+import FileText from '@lucide/astro/icons/file-text';
+import Phone from '@lucide/astro/icons/phone';
+import Search from '@lucide/astro/icons/search';
+import BrandAreas from '../BrandAreas.astro';
+import CtaBand from '../CtaBand.astro';
+import HeroXray from '../HeroXray.astro';
+import SideCallCard from '../SideCallCard.astro';
+import { site } from '../../config/site';
+import { brandFacts, brandLogo, brandParts, brandSections, type PartKey } from '../../lib/brand';
+import { itemIcon, listIcon, partIcon, plainText } from '../../lib/brand-icons';
+
+interface Props {
+  data: { slug: string };
+  heading: string; // the page's single H1 (the WordPress page had none, so this is the page title)
+  body: string; // raw exported markdown of the page
+}
+const { data, heading, body } = Astro.props;
+const parts = brandParts(body);
+const facts = brandFacts(body);
+const logo = brandLogo(data.slug);
+const brand = heading.split(' ')[0];
+const split = heading.match(/^(.+?)\s+(Common Problems)$/i);
+const p = await brandSections(body);
+
+const pad = (n: number) => String(n).padStart(2, '0');
+// short "element symbol" for each part (a UI label, like a periodic table)
+const SYMBOLS: Record<PartKey, string> = {
+  motherboard: 'Mb',
+  lcd: 'Lc',
+  inverter: 'Iv',
+  overheat: 'Oh',
+  dcjack: 'Dc',
+  touchpad: 'Tp',
+  keyboard: 'Kb',
+};
+const symbol = (key: PartKey | undefined, title: string) => {
+  if (key) return SYMBOLS[key];
+  const w = title.replace(new RegExp(`^${brand}\\s+`, 'i'), '');
+  return w.charAt(0).toUpperCase() + w.charAt(1).toLowerCase();
+};
+const linkStyle =
+  '[&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:decoration-accent [&_a]:decoration-2 [&_a]:underline-offset-4';
+const chips = ['bg-primary text-white', 'bg-accent text-ink', 'bg-cta text-white'];
+const contacts = p.parts.filter((x) => x.contact).map((x) => x.contact!);
+const totalItems = p.lists.reduce((n, l) => n + l.items.length, 0);
+---
+
+<!-- 1. Hero -->
+<section class="relative isolate overflow-hidden bg-primary text-white">
+  <div
+    class="pointer-events-none absolute inset-0 -z-10 opacity-[0.09] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(to_right,transparent,black_45%)]"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="pointer-events-none absolute -bottom-48 left-1/3 -z-10 size-[30rem] rounded-full bg-accent/[0.08] blur-3xl" aria-hidden="true"></div>
+
+  <div class="container-site grid grid-cols-1 items-center gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:py-16">
+    <div>
+      <h1 class="font-display text-[2.5rem] leading-[1.02] font-extrabold tracking-[-0.02em] text-white sm:text-6xl xl:text-[4.1rem]">
+        {
+          split ? (
+            <>
+              {split[1]}{' '}
+              <span class="text-accent">
+                {split[2].replace(/\s*\S+$/, '')}{' '}
+                <span class="relative inline-block">
+                  {split[2].match(/\S+$/)?.[0]}
+                  <svg class="absolute -bottom-2.5 left-0 h-3.5 w-[calc(100%+1.6rem)]" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M2 7 H190" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 6" />
+                    <circle cx="208" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2.5" />
+                  </svg>
+                </span>
+              </span>
+            </>
+          ) : (
+            heading
+          )
+        }
+      </h1>
+
+      {
+        facts.length > 0 && (
+          <ul class="mt-8 space-y-2.5" role="list">
+            {facts.map((f) => (
+              <li class="flex items-center gap-3 text-lg text-white/90">
+                <span class="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-ink">
+                  <Check size={14} stroke-width={3.5} aria-hidden="true" />
+                </span>
+                <span class="first-letter:uppercase">{f}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+        <a href={`tel:${site.phone.tel}`} class="btn-cta min-h-13 px-6 text-base sm:text-lg">
+          <Phone size={19} aria-hidden="true" /> Call {site.phone.display}
+        </a>
+        <a href={site.quoteUrl} class="btn-outline-light min-h-13 px-6 text-base sm:text-lg">
+          <FileText size={18} aria-hidden="true" /> Get a Quote
+        </a>
+      </div>
+    </div>
+    <div class="w-full">
+      <HeroXray parts={parts} logo={logo} brand={brand} />
+    </div>
+  </div>
+</section>
+
+<!-- 2. Intro + the periodic table of parts (jump links) -->
+<section class="section relative isolate overflow-hidden bg-white">
+  <span
+    class="pointer-events-none absolute -top-10 -right-10 -z-10 font-display text-[16rem] leading-none font-extrabold text-primary/[0.035] select-none"
+    aria-hidden="true">{brand}</span
+  >
+  <div class="container-site grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:gap-14">
+    {
+      p.intro.length > 0 && (
+        <div class="relative pl-6 sm:pl-8">
+          <span class="absolute top-1 bottom-1 left-0 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+          <div class:list={['space-y-5 font-display text-xl leading-snug font-bold text-ink sm:text-2xl [&_strong]:text-primary', linkStyle]} set:html={p.intro.join('')} />
+        </div>
+      )
+    }
+
+    {
+      p.parts.length > 0 && (
+        <nav class="rounded-[2rem] bg-primary-tint p-4 ring-1 ring-slate-200 sm:p-6" aria-label="Parts we fix">
+          <div class="flex items-center justify-between gap-3 px-1">
+            <p class="flex items-center gap-3 font-display text-xs font-extrabold tracking-[0.18em] text-cta uppercase">
+              <span class="h-0.5 w-8 rounded-full bg-cta" aria-hidden="true" /> Parts we fix
+            </p>
+            <span class="font-mono text-xs font-bold text-primary/50" aria-hidden="true">
+              {pad(p.parts.length)}
+            </span>
+          </div>
+          <ul class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" role="list">
+            {p.parts.map((part, i) => {
+              const Icon = partIcon(part.key);
+              return (
+                <li>
+                  <a
+                    href={`#${part.id}`}
+                    class:list={[
+                      'pt-tile group relative flex h-full min-h-32 flex-col justify-between overflow-hidden rounded-2xl p-3 shadow-soft transition duration-300 hover:-translate-y-1 hover:-rotate-2 hover:shadow-lift sm:aspect-square sm:min-h-0',
+                      chips[i % 3],
+                    ]}
+                  >
+                    <span class="flex items-start justify-between" aria-hidden="true">
+                      <span class="font-mono text-[11px] font-bold opacity-75">{pad(i + 1)}</span>
+                      <Icon size={15} class="opacity-75" />
+                    </span>
+                    <span class="font-display text-4xl leading-none font-extrabold tracking-tight transition duration-300 group-hover:scale-110" aria-hidden="true">
+                      {symbol(part.key, part.title)}
+                    </span>
+                    <span class="font-display text-[12px] leading-tight font-bold opacity-90">{part.title}</span>
+                  </a>
+                </li>
+              );
+            })}
+            <li class="sm:col-span-[var(--fill)]" style={`--fill:${p.parts.length % 4 === 0 ? 4 : 4 - (p.parts.length % 4)}`}>
+              <a
+                href={`tel:${site.phone.tel}`}
+                class="group relative flex h-full min-h-32 flex-col justify-between overflow-hidden rounded-2xl bg-ink p-3 text-white ring-2 ring-accent transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:min-h-0"
+              >
+                <span class="pt-ring pointer-events-none absolute -right-6 -bottom-6 size-24 rounded-full border-2 border-accent/30" aria-hidden="true" />
+                <span class="flex items-start justify-between" aria-hidden="true">
+                  <span class="font-mono text-[11px] font-bold text-accent">{pad(p.parts.length + 1)}</span>
+                </span>
+                <span class="grid size-11 place-items-center rounded-xl bg-cta transition group-hover:scale-110" aria-hidden="true">
+                  <Phone size={20} />
+                </span>
+                <span class="font-display text-[12px] leading-tight font-bold">
+                  Call <span class="block text-accent">{site.phone.display}</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+</section>
+
+<!-- 3. Periodic table of the parts (full text), call card pinned on the right -->
+{
+  p.parts.length > 0 && (
+    <section class="section relative isolate overflow-x-clip bg-primary-tint" aria-label="Parts we fix">
+      <div
+        class="pointer-events-none absolute inset-0 -z-10 opacity-[0.5] [background-image:radial-gradient(var(--color-primary-soft)_1.5px,transparent_1.5px)] [background-size:22px_22px]"
+        aria-hidden="true"
+      />
+      <div class="container-site grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+        <div class="min-w-0">
+        <div class="columns-1 gap-6 md:columns-2">
+          {p.parts.map((part, i) => {
+            const Icon = partIcon(part.key);
+            const sym = symbol(part.key, part.title);
+            return (
+              <article class="group relative isolate mb-6 break-inside-avoid overflow-hidden rounded-3xl bg-white p-6 ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lift sm:p-7">
+                <span
+                  class="pointer-events-none absolute -right-3 -bottom-12 -z-10 font-display text-[9rem] leading-none font-extrabold text-primary/[0.05] transition duration-300 group-hover:text-primary/[0.09]"
+                  aria-hidden="true"
+                >
+                  {sym}
+                </span>
+                <div class="flex items-start gap-4">
+                  <span
+                    class:list={[
+                      'relative grid size-[4.5rem] shrink-0 place-items-center rounded-2xl font-display text-3xl font-extrabold shadow-soft transition duration-300 group-hover:-rotate-6',
+                      chips[i % 3],
+                    ]}
+                    aria-hidden="true"
+                  >
+                    <span class="absolute top-1 left-2 font-mono text-[11px] font-bold opacity-75">{pad(i + 1)}</span>
+                    {sym}
+                    <Icon size={13} class="absolute right-1.5 bottom-1.5 opacity-75" aria-hidden="true" />
+                  </span>
+                  <h3 id={part.id} class="scroll-mt-28 pt-1 font-display text-xl leading-tight font-extrabold text-ink sm:text-2xl">
+                    {part.title}
+                  </h3>
+                </div>
+                <div class:list={['mt-5 space-y-4 text-[16.5px] leading-relaxed text-slate-700', linkStyle]} set:html={part.paras.join('')} />
+              </article>
+            );
+          })}
+        </div>
+
+        {contacts.map((c) => (
+          <div class="relative isolate mt-2 flex flex-col gap-5 overflow-hidden rounded-3xl bg-cta p-6 text-white sm:flex-row sm:items-center sm:p-8">
+            <Phone size={150} stroke-width={1.1} class="pointer-events-none absolute -right-6 -bottom-12 -z-10 text-white/[0.09]" aria-hidden="true" />
+            <div class="flex-1 font-display text-xl leading-snug font-bold sm:text-2xl [&_p]:m-0" set:html={c} />
+            <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
+              <a href={`tel:${site.phone.tel}`} class="btn min-h-13 bg-white px-6 text-cta hover:brightness-95">
+                <Phone size={18} aria-hidden="true" /> Call {site.phone.display}
+              </a>
+            </div>
+          </div>
+        ))}
+        </div>
+
+        <div>
+          <div class="lg:sticky lg:top-28">
+            <SideCallCard heading="Talk to a local technician" />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<!-- 4. Dark parts cabinet -->
+{
+  p.lists.length > 0 && (
+    <section class="section relative isolate overflow-hidden bg-ink text-white" aria-label="Repair cabinet" data-cab>
+      <div
+        class="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:radial-gradient(white_1.2px,transparent_1.2px)] [background-size:20px_20px]"
+        aria-hidden="true"
+      />
+      <div class="pointer-events-none absolute -top-40 -left-40 -z-10 size-[34rem] rounded-full bg-primary/40 blur-3xl" aria-hidden="true" />
+      <Archive size={360} stroke-width={0.6} class="pointer-events-none absolute -right-16 -bottom-16 -z-10 text-white/[0.04]" aria-hidden="true" />
+      <div class="container-site">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <p class="flex items-center gap-3 font-display text-xs font-extrabold tracking-[0.18em] text-accent uppercase">
+            <span class="h-0.5 w-8 rounded-full bg-accent" aria-hidden="true" /> Repair cabinet
+          </p>
+          <label class="relative block w-full sm:max-w-md">
+            <span class="sr-only">Find a repair</span>
+            <Search size={18} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-accent" aria-hidden="true" />
+            <input
+              type="search"
+              data-cab-search
+              placeholder={`Find a repair (${totalItems})`}
+              class="h-13 w-full rounded-xl bg-white/10 pr-4 pl-11 text-white ring-1 ring-white/20 transition outline-none placeholder:text-white/50 focus:ring-2 focus:ring-accent"
+            />
+          </label>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-8">
+          {p.lists.map((l, li) => {
+            const Icon = listIcon(l.kind);
+            const wide = l.items.length > 12;
+            return (
+              <div data-cab-list={li}>
+                <div class="rounded-3xl bg-primary-deep p-3 shadow-panel ring-1 ring-white/10 sm:p-4">
+                  <!-- name plate -->
+                  <div class="flex items-center gap-3 rounded-2xl bg-white/[0.05] px-3 py-3 ring-1 ring-white/10 sm:px-4">
+                    <span class:list={['grid size-11 shrink-0 place-items-center rounded-xl', li % 2 === 0 ? 'bg-accent text-ink' : 'bg-cta text-white']}>
+                      <Icon size={21} aria-hidden="true" />
+                    </span>
+                    <p class="flex-1 font-display text-lg leading-snug font-extrabold sm:text-xl">{l.label}</p>
+                    <span class="rounded-full bg-white/10 px-3 py-1 font-display text-sm font-extrabold tabular-nums" data-cab-count aria-hidden="true">
+                      {l.items.length}
+                    </span>
+                  </div>
+                  <!-- drawers -->
+                  <ul class:list={['mt-3 grid grid-cols-1 gap-2.5', wide && 'sm:grid-cols-2']} role="list">
+                    {l.items.map((html, k) => {
+                      const It = itemIcon(html);
+                      return (
+                        <li class="cab-drawer group relative flex items-center gap-3 rounded-xl bg-gradient-to-b from-white/[0.1] to-white/[0.03] px-2.5 pt-2.5 pb-5 ring-1 ring-white/10" data-item data-text={plainText(html).toLowerCase()}>
+                          <span class:list={['grid size-9 shrink-0 place-items-center rounded-lg', chips[k % 3]]}>
+                            <It size={17} aria-hidden="true" />
+                          </span>
+                          <span class="flex-1 rounded-md border-l-4 border-accent bg-white px-3 py-2 text-[14.5px] leading-snug font-semibold text-ink shadow-[inset_0_1px_3px_rgb(16_42_67/0.18)]" set:html={html} />
+                          <span class="cab-handle absolute bottom-1.5 left-1/2 h-1.5 w-14 -translate-x-1/2 rounded-full bg-accent/70 transition" aria-hidden="true" />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {l.extra.length > 0 && <div class="mt-4 space-y-3 px-2 text-white/80" set:html={l.extra.join('')} />}
+                </div>
+                <!-- cabinet feet -->
+                <div class="flex justify-between px-8" aria-hidden="true">
+                  <span class="h-2.5 w-10 rounded-b-md bg-primary-deep ring-1 ring-white/10" />
+                  <span class="h-2.5 w-10 rounded-b-md bg-primary-deep ring-1 ring-white/10" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p class="mt-8 hidden rounded-2xl bg-white/[0.06] p-5 text-white/80 ring-1 ring-white/10" data-cab-empty>
+          No matching repairs.{' '}
+          <a href={`tel:${site.phone.tel}`} class="font-semibold text-accent underline decoration-2 underline-offset-4">
+            Call {site.phone.display}
+          </a>
+        </p>
+        <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+          <a href={`tel:${site.phone.tel}`} class="btn-cta min-h-13 px-6">
+            <Phone size={18} aria-hidden="true" /> Call {site.phone.display}
+          </a>
+          <a href={site.quoteUrl} class="btn-outline-light min-h-13 px-6">
+            <FileText size={18} aria-hidden="true" /> Get a Quote
+          </a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<!-- 5. Areas we serve -->
+<BrandAreas title={p.areasTitle} id={p.areasId} areas={p.areas} class="bg-primary-tint" />
+
+<CtaBand />
+
+<style>
+  /* drawers slide out a little on hover; the handle turns orange */
+  .cab-drawer {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .cab-drawer:hover {
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 14px 24px -12px rgb(0 0 0 / 0.6);
+  }
+  .cab-drawer:hover .cab-handle {
+    background: var(--brand-cta);
+    width: 4.5rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cab-drawer,
+    .cab-handle {
+      transition: none;
+    }
+    .cab-drawer:hover {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  // Repair cabinet: one search filters every drawer, counts update
+  for (const root of document.querySelectorAll<HTMLElement>('[data-cab]')) {
+    const input = root.querySelector<HTMLInputElement>('[data-cab-search]');
+    const empty = root.querySelector<HTMLElement>('[data-cab-empty]');
+    input?.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      let total = 0;
+      root.querySelectorAll<HTMLElement>('[data-cab-list]').forEach((list) => {
+        let shown = 0;
+        list.querySelectorAll<HTMLElement>('[data-item]').forEach((it) => {
+          const hit = !q || (it.dataset.text ?? '').includes(q);
+          it.hidden = !hit;
+          if (hit) shown++;
+        });
+        list.querySelectorAll<HTMLElement>('[data-cab-count]').forEach((c) => (c.textContent = String(shown)));
+        list.hidden = shown === 0;
+        total += shown;
+      });
+      empty?.classList.toggle('hidden', total > 0);
+    });
+  }
+</script>

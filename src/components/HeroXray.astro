@@ -1,0 +1,331 @@
+---
+/**
+ * ASUS laptop page hero: an "X-ray inspection" screen. An open laptop is shown see-through, like a
+ * scan: lid with the LCD panel, backlight LEDs and inverter board; base with the motherboard, CPU,
+ * RAM, heatpipe, fan, battery cells, keyboard grid, touchpad and DC jack (with its plug).
+ * A gold scan beam keeps sweeping down the screen. A magnifier loupe moves to one part at a time
+ * (in the order of the page's "###" headings); that part lights up in orange and its name shows
+ * in the "found" tag. The tags underneath are the part names and jump to their sections.
+ * The brand's REAL logo sits on the frame.
+ * Words: part names from the page (props); "X-ray inspection", "Found" are UI labels.
+ * No JS / reduced motion: the first part is shown highlighted, nothing moves.
+ */
+import type { BrandPart, PartKey } from '../lib/brand';
+
+interface Props {
+  parts: BrandPart[];
+  logo?: { src: string; w: number; h: number };
+  brand: string;
+}
+const { parts, logo, brand } = Astro.props;
+
+// where the loupe sits for each part (viewBox 0 0 480 330)
+const SPOT: Record<PartKey | 'other', [number, number]> = {
+  lcd: [240, 80],
+  inverter: [139, 151],
+  motherboard: [165, 214],
+  overheat: [362, 210],
+  dcjack: [62, 202],
+  touchpad: [240, 289],
+  keyboard: [318, 240],
+  other: [240, 200],
+};
+const spot = (k?: PartKey) => SPOT[k ?? 'other'];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// keyboard grid (faint, behind everything)
+const keys: { x: number; y: number; w: number }[] = [];
+for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) keys.push({ x: 102 + c * 20, y: 186 + r * 19, w: 17 });
+keys.push({ x: 102, y: 243, w: 57 }, { x: 162, y: 243, w: 156 }, { x: 321, y: 243, w: 58 });
+const leds = Array.from({ length: 14 }, (_, i) => 108 + i * 20);
+const cells = [0, 1, 2, 3, 4, 5];
+const first = spot(parts[0]?.key);
+---
+
+<div class="xr relative mx-auto w-full max-w-[34rem]" data-xr data-spots={JSON.stringify(parts.map((p) => spot(p.key)))}>
+  <div class="relative rounded-[1.75rem] bg-primary-deep p-3.5 shadow-panel ring-1 ring-white/15 sm:p-5">
+    <!-- frame: logo, label, counter -->
+    <div class="flex items-center gap-3 px-1 pb-3.5">
+      {
+        logo ? (
+          <span class="flex h-9 shrink-0 items-center rounded-lg bg-white px-2.5">
+            <img src={logo.src} width={logo.w} height={logo.h} alt={brand} class="h-3.5 w-auto" loading="eager" decoding="async" />
+          </span>
+        ) : (
+          <span class="font-display text-sm font-extrabold">{brand}</span>
+        )
+      }
+      <span class="font-display text-[11px] font-extrabold tracking-[0.2em] text-white/60 uppercase">X-ray inspection</span>
+      <span class="ml-auto flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 font-mono text-xs font-bold tabular-nums" aria-hidden="true">
+        <span class="xr-rec size-2 rounded-full bg-cta"></span>
+        <span class="xr-num text-accent">01</span><span class="text-white/40">/{pad(parts.length)}</span>
+      </span>
+    </div>
+
+    <!-- the screen -->
+    <div class="relative overflow-hidden rounded-xl bg-ink ring-1 ring-white/10">
+      <div
+        class="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:14px_14px]"
+        aria-hidden="true"
+      >
+      </div>
+      <!-- corner brackets -->
+      <span class="pointer-events-none absolute top-2 left-2 size-4 border-t-2 border-l-2 border-accent/70" aria-hidden="true"></span>
+      <span class="pointer-events-none absolute top-2 right-2 size-4 border-t-2 border-r-2 border-accent/70" aria-hidden="true"></span>
+      <span class="pointer-events-none absolute bottom-2 left-2 size-4 border-b-2 border-l-2 border-accent/70" aria-hidden="true"></span>
+      <span class="pointer-events-none absolute right-2 bottom-2 size-4 border-r-2 border-b-2 border-accent/70" aria-hidden="true"></span>
+
+      <svg viewBox="0 0 480 330" class="relative block h-auto w-full" aria-hidden="true">
+        <defs>
+          <radialGradient id="xr-glow" cx="50%" cy="45%" r="60%">
+            <stop offset="0" stop-color="var(--brand-primary)" stop-opacity="0.55" />
+            <stop offset="1" stop-color="var(--brand-primary)" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect x="0" y="0" width="480" height="330" fill="url(#xr-glow)" />
+
+        <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+          <!-- LID -->
+          <rect x="84" y="10" width="312" height="152" rx="10" stroke="white" stroke-opacity="0.55" stroke-width="2" fill="white" fill-opacity="0.03" />
+          <rect x="98" y="24" width="284" height="114" rx="3" stroke="white" stroke-opacity="0.3" stroke-width="1.5" />
+          <circle cx="240" cy="17" r="2" fill="white" fill-opacity="0.5" stroke="none" />
+          <!-- backlight LEDs -->
+          {leds.map((x) => <circle cx={x} cy="133" r="1.7" fill="var(--brand-accent)" fill-opacity="0.65" stroke="none" />)}
+          <!-- inverter board -->
+          <rect x="104" y="145" width="70" height="11" rx="2" stroke="var(--brand-accent)" stroke-opacity="0.55" stroke-width="1.3" />
+          <path d="M112 150.5 h8 M126 150.5 h6 M140 150.5 h10 M158 150.5 h8" stroke="var(--brand-accent)" stroke-opacity="0.55" stroke-width="2" />
+          <!-- LCD ribbon -->
+          <path d="M240 142 V182" stroke="white" stroke-opacity="0.3" stroke-width="5" stroke-dasharray="2 3" />
+          <!-- hinges -->
+          <rect x="112" y="160" width="34" height="10" rx="3" stroke="white" stroke-opacity="0.5" stroke-width="1.5" />
+          <rect x="334" y="160" width="34" height="10" rx="3" stroke="white" stroke-opacity="0.5" stroke-width="1.5" />
+
+          <!-- BASE -->
+          <path d="M72 172 H408 L422 318 H58 Z" stroke="white" stroke-opacity="0.55" stroke-width="2" fill="white" fill-opacity="0.03" />
+          <!-- battery cells -->
+          <rect x="96" y="262" width="288" height="44" rx="4" stroke="white" stroke-opacity="0.22" stroke-width="1.3" />
+          {cells.map((c) => <rect x={102 + c * 47} y="267" width="41" height="34" rx="8" stroke="white" stroke-opacity="0.16" stroke-width="1.2" />)}
+          <!-- motherboard -->
+          <path d="M88 180 H300 V226 H252 V252 H88 Z" stroke="var(--brand-accent)" stroke-opacity="0.6" stroke-width="1.5" fill="var(--brand-accent)" fill-opacity="0.05" />
+          <rect x="196" y="190" width="28" height="28" rx="2" stroke="var(--brand-accent)" stroke-opacity="0.75" stroke-width="1.5" />
+          <rect x="203" y="197" width="14" height="14" fill="var(--brand-accent)" fill-opacity="0.25" stroke="none" />
+          <rect x="104" y="188" width="70" height="8" rx="1.5" stroke="var(--brand-accent)" stroke-opacity="0.5" stroke-width="1.2" />
+          <rect x="104" y="201" width="70" height="8" rx="1.5" stroke="var(--brand-accent)" stroke-opacity="0.5" stroke-width="1.2" />
+          <path d="M224 204 H250 M224 211 H244 V236 M196 214 H184 V238 H120 M150 218 V244" stroke="var(--brand-accent)" stroke-opacity="0.35" stroke-width="1.2" />
+          <!-- heatpipe to the fan -->
+          <path d="M224 196 C 268 190, 300 206, 338 206" stroke="var(--brand-accent)" stroke-opacity="0.4" stroke-width="5" />
+          <!-- fan -->
+          <circle cx="362" cy="210" r="27" stroke="white" stroke-opacity="0.5" stroke-width="1.6" />
+          <g class="xr-fan" stroke="white" stroke-opacity="0.45" stroke-width="1.4">
+            <path d="M362 210 C 362 196, 370 190, 376 186" />
+            <path d="M362 210 C 375 215, 378 224, 378 232" />
+            <path d="M362 210 C 350 218, 342 216, 336 212" />
+            <path d="M362 210 C 356 198, 346 196, 342 192" />
+            <circle cx="362" cy="210" r="5" fill="white" fill-opacity="0.15" />
+          </g>
+          <!-- keyboard grid -->
+          {keys.map((k) => <rect x={k.x} y={k.y} width={k.w} height="15" rx="2" stroke="white" stroke-opacity="0.14" stroke-width="1" />)}
+          <!-- touchpad -->
+          <rect x="196" y="270" width="88" height="40" rx="5" stroke="white" stroke-opacity="0.5" stroke-width="1.6" />
+          <!-- DC jack + plug -->
+          <rect x="62" y="196" width="16" height="12" rx="2" stroke="white" stroke-opacity="0.55" stroke-width="1.5" />
+          <path d="M8 202 H40" stroke="white" stroke-opacity="0.35" stroke-width="3" />
+          <rect x="40" y="197" width="16" height="10" rx="2" stroke="white" stroke-opacity="0.5" stroke-width="1.5" />
+        </g>
+
+        <!-- orange highlights, one per part (the active one shows) -->
+        <g fill="var(--brand-cta)" fill-opacity="0.1" stroke="var(--brand-cta)" stroke-width="2.4" stroke-linejoin="round">
+          {
+            parts.map((part, i) => {
+              const cls = ['xr-hl', i === 0 && 'is-active'];
+              switch (part.key) {
+                case 'lcd':
+                  return <rect class:list={cls} x="98" y="24" width="284" height="114" rx="3" />;
+                case 'inverter':
+                  return <rect class:list={cls} x="101" y="142" width="76" height="17" rx="3" />;
+                case 'motherboard':
+                  return <path class:list={cls} d="M88 180 H300 V226 H252 V252 H88 Z" />;
+                case 'overheat':
+                  return <path class:list={cls} d="M335 210 a27 27 0 1 0 54 0 a27 27 0 1 0 -54 0 M224 196 C 268 190, 300 206, 335 206" />;
+                case 'dcjack':
+                  return <path class:list={cls} d="M38 194 H80 V210 H38 Z" />;
+                case 'touchpad':
+                  return <rect class:list={cls} x="196" y="270" width="88" height="40" rx="5" />;
+                case 'keyboard':
+                  return <rect class:list={cls} x="99" y="183" width="283" height="78" rx="4" />;
+                default:
+                  return <circle class:list={cls} cx="240" cy="200" r="20" />;
+              }
+            })
+          }
+        </g>
+
+        <!-- the loupe -->
+        <g class="xr-loupe" style={`--x:${first[0]};--y:${first[1]}`}>
+          <line x1="25" y1="25" x2="44" y2="44" stroke="var(--brand-accent)" stroke-width="6" stroke-linecap="round" />
+          <circle r="34" fill="var(--brand-accent)" fill-opacity="0.07" stroke="var(--brand-accent)" stroke-width="2.6" />
+          <circle r="27" fill="none" stroke="var(--brand-accent)" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="3 4" />
+          <path d="M-40 0 h10 M30 0 h10 M0 -40 v10 M0 30 v10" stroke="var(--brand-accent)" stroke-width="2" stroke-linecap="round" />
+        </g>
+      </svg>
+
+      <!-- scan beam -->
+      <span class="xr-beam pointer-events-none absolute inset-x-0 top-0 h-16" aria-hidden="true">
+        <span class="absolute inset-x-0 bottom-0 h-0.5 bg-accent shadow-[0_0_14px_3px_var(--brand-accent)]"></span>
+      </span>
+
+      <!-- found tag -->
+      <div class="absolute bottom-3 left-3 z-10 flex max-w-[80%] items-center gap-2 rounded-lg bg-primary-deep/90 py-1 pr-3 pl-1 ring-1 ring-white/15 sm:bottom-4 sm:left-4" aria-hidden="true">
+        <span class="rounded-md bg-cta px-1.5 py-0.5 font-mono text-[10px] font-extrabold tracking-wider text-white uppercase sm:text-[11px]">Found</span>
+        <span class="relative min-w-0 font-display text-xs font-bold text-white sm:text-sm">
+          {parts.map((part, i) => <span class:list={['xr-name block truncate', i === 0 && 'is-active']}>{part.title}</span>)}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- part tags (jump links) -->
+  <ul class="mt-5 flex flex-wrap justify-center gap-2" role="list">
+    {
+      parts.map((part, i) => (
+        <li>
+          <a
+            href={`#${part.id}`}
+            class:list={[
+              'xr-tag flex items-center gap-2 rounded-full bg-white/[0.07] py-1 pr-3 pl-1 font-display text-xs font-bold text-white/85 ring-1 ring-white/15 transition hover:bg-white/15 sm:text-[13px]',
+              i === 0 && 'is-active',
+            ]}
+          >
+            <span class="xr-tag-n grid size-6 place-items-center rounded-full bg-white/10 font-mono text-[10px] tabular-nums" aria-hidden="true">
+              {pad(i + 1)}
+            </span>
+            {part.title}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .xr-hl:not(.is-active),
+  .xr-name:not(.is-active) {
+    display: none;
+  }
+  .xr-hl.is-active {
+    animation: xr-pulse 1.6s ease-in-out infinite;
+  }
+  .xr-tag.is-active {
+    background: var(--brand-accent);
+    color: var(--brand-ink);
+    --tw-ring-color: var(--brand-accent);
+  }
+  .xr-tag.is-active .xr-tag-n {
+    background: var(--brand-ink);
+    color: var(--brand-accent);
+  }
+  .xr-loupe {
+    transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px));
+    transition: transform 0.9s cubic-bezier(0.55, 0, 0.2, 1);
+  }
+  .xr-fan {
+    transform-box: view-box;
+    transform-origin: 362px 210px;
+    animation: xr-spin 2.2s linear infinite;
+  }
+  .xr-beam {
+    background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--brand-accent), transparent 85%));
+    animation: xr-beam 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .xr-rec {
+    animation: xr-blink 1.2s steps(2) infinite;
+  }
+  @keyframes xr-beam {
+    0% {
+      transform: translateY(-4rem);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(calc(var(--xr-h, 22rem)));
+      opacity: 0;
+    }
+  }
+  @keyframes xr-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes xr-pulse {
+    50% {
+      fill-opacity: 0.22;
+    }
+  }
+  @keyframes xr-blink {
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .xr-hl.is-active,
+    .xr-fan,
+    .xr-rec {
+      animation: none;
+    }
+    .xr-beam {
+      display: none;
+    }
+    .xr-loupe {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const root of document.querySelectorAll<HTMLElement>('[data-xr]')) {
+    // the beam travels the full height of the screen
+    const screen = root.querySelector<HTMLElement>('.xr-beam')?.parentElement;
+    const setH = () => screen && root.style.setProperty('--xr-h', `${screen.offsetHeight}px`);
+    setH();
+    window.addEventListener('resize', setH);
+    if (reduce) continue;
+
+    const spots: [number, number][] = JSON.parse(root.dataset.spots ?? '[]');
+    const hls = [...root.querySelectorAll<SVGElement>('.xr-hl')];
+    const names = [...root.querySelectorAll<HTMLElement>('.xr-name')];
+    const tags = [...root.querySelectorAll<HTMLElement>('.xr-tag')];
+    const loupe = root.querySelector<SVGGElement>('.xr-loupe');
+    const num = root.querySelector<HTMLElement>('.xr-num');
+    const n = names.length;
+    if (!n) continue;
+    let i = 0;
+    let timer = 0;
+    const show = () => {
+      [hls, names, tags].forEach((list) => list.forEach((el, k) => el.classList.toggle('is-active', k === i)));
+      const s = spots[i];
+      if (loupe && s) {
+        loupe.style.setProperty('--x', String(s[0]));
+        loupe.style.setProperty('--y', String(s[1]));
+      }
+      if (num) num.textContent = String(i + 1).padStart(2, '0');
+    };
+    const loop = () => {
+      timer = window.setTimeout(() => {
+        i = (i + 1) % n;
+        show();
+        loop();
+      }, 3400);
+    };
+    new IntersectionObserver(([e]) => {
+      clearTimeout(timer);
+      if (e.isIntersecting) loop();
+    }).observe(root);
+  }
+</script>
