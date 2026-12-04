@@ -1,0 +1,288 @@
+---
+// Meet The Team page (/meet-the-team/). Its own look - different from the About page's pegboard and staff badges.
+// Words come from the exported WordPress page (src/lib/team.ts) - nothing is typed here except button text.
+// Layout:
+//   1. Hero: the team as a circuit board - the company is the processor, each member a chip (HeroTeamBoard).
+//   2. Profiles: the member with the bio gets a wide card with his photo in a chip "socket"; other members get
+//      tall blue cards with their initials. Headings stay <h2> with their WordPress links (Robert -> "/").
+//   3. Dark: "Then -> Now" switch for the bio, quoted phrase by phrase (TeamThenNow).
+//   4. The call band.
+import Check from '@lucide/astro/icons/check';
+import FileText from '@lucide/astro/icons/file-text';
+import MapPin from '@lucide/astro/icons/map-pin';
+import Phone from '@lucide/astro/icons/phone';
+import UserRound from '@lucide/astro/icons/user-round';
+import CtaBand from '../CtaBand.astro';
+import HeroTeamBoard from '../HeroTeamBoard.astro';
+import TeamThenNow from '../TeamThenNow.astro';
+import { site } from '../../config/site';
+import { teamSections } from '../../lib/team';
+
+interface Props {
+  data: { title: string };
+  heading: string; // the page's single H1 ("Meet The Team" - also the first WordPress heading)
+  body: string; // raw exported markdown of the page
+}
+const { data, heading, body } = Astro.props;
+const p = await teamSections(body, data.title);
+
+// the member with a bio gets the wide card and the Then -> Now section
+const lead = p.members.find((m) => m.plain.length > 120) ?? p.members[0];
+const others = p.members.filter((m) => m !== lead);
+const split = heading.match(/^(.+)\s+(\S+)$/);
+
+const facts = [
+  { text: p.q.tech, Icon: Check },
+  { text: p.q.area, Icon: MapPin },
+].filter((f) => f.text);
+
+const linkStyle =
+  '[&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:decoration-accent [&_a]:decoration-2 [&_a]:underline-offset-4';
+---
+
+<!-- 1. Hero -->
+<section class="relative isolate overflow-hidden bg-primary text-white">
+  <div
+    class="pointer-events-none absolute inset-0 -z-10 opacity-[0.09] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(to_right,transparent,black_45%)]"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="pointer-events-none absolute -top-48 -left-32 -z-10 size-[32rem] rounded-full bg-accent/[0.07] blur-3xl" aria-hidden="true"></div>
+
+  <div class="container-site grid grid-cols-1 items-center gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-10 lg:py-16">
+    <div>
+      <h1 class="font-display text-[2.5rem] leading-[1.02] font-extrabold tracking-[-0.02em] text-white sm:text-6xl xl:text-[4.1rem]">
+        {
+          split ? (
+            <>
+              {split[1]}{' '}
+              <span class="relative inline-block text-accent">
+                {split[2]}
+                <!-- a PCB trace with vias under the last word -->
+                <svg class="absolute -bottom-3.5 left-0 h-4 w-full overflow-visible" viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="h1-trace" d="M4 8 H70 L80 14 H150 L160 8 H196" pathLength="100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="absolute -bottom-[1.05rem] -left-1 size-2.5 rounded-full border-2 border-accent bg-primary" aria-hidden="true"></span>
+                <span class="absolute -right-1 -bottom-[1.05rem] size-2.5 rounded-full border-2 border-accent bg-primary" aria-hidden="true"></span>
+              </span>
+            </>
+          ) : (
+            heading
+          )
+        }
+      </h1>
+
+      {
+        facts.length > 0 && (
+          <ul class="mt-10 space-y-2.5" role="list">
+            {facts.map((f) => (
+              <li class="flex items-center gap-3 text-lg text-white/90">
+                <span class="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-ink">
+                  <f.Icon size={14} stroke-width={3} aria-hidden="true" />
+                </span>
+                <span class="first-letter:uppercase">{f.text}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      <!-- the team at a glance: avatars link to each profile -->
+      {
+        p.members.length > 0 && (
+          <ul class="mt-8 flex items-center" role="list">
+            {p.members.map((m, i) => (
+              <li class:list={[i > 0 && '-ml-3']}>
+                <a href={`#${m.id}`} class="block rounded-full ring-4 ring-primary transition hover:-translate-y-0.5" aria-label={m.name}>
+                  {m.photo ? (
+                    <img src={m.photo} alt="" width="48" height="48" class="size-12 rounded-full object-cover" />
+                  ) : (
+                    <span class="grid size-12 place-items-center rounded-full bg-accent font-display text-sm font-extrabold text-ink">{m.initials}</span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+        <a href={`tel:${site.phone.tel}`} class="btn-cta min-h-13 px-6 text-base sm:text-lg">
+          <Phone size={19} aria-hidden="true" /> Call {site.phone.display}
+        </a>
+        <a href={site.quoteUrl} class="btn-outline-light min-h-13 px-6 text-base sm:text-lg">
+          <FileText size={18} aria-hidden="true" /> Get a Quote
+        </a>
+      </div>
+    </div>
+    <div class="w-full">
+      <HeroTeamBoard members={p.members} />
+    </div>
+  </div>
+</section>
+
+<!-- 2. Profiles -->
+<section class="section bg-white">
+  <div class="container-site">
+    {p.extra.length > 0 && <div class:list={['mb-10 max-w-3xl space-y-4 text-lg text-slate-700', linkStyle]} set:html={p.extra.join('')} />}
+
+    <div class:list={['grid grid-cols-1 gap-6', others.length > 0 && 'lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]']}>
+      {
+        lead && (
+          <article class="relative isolate overflow-hidden rounded-3xl bg-primary-tint p-6 ring-1 ring-slate-200 sm:p-9">
+            <!-- faint traces in the corner -->
+            <svg viewBox="0 0 220 160" class="pointer-events-none absolute -top-4 -right-4 -z-10 w-64 text-primary/[0.09]" aria-hidden="true">
+              <path d="M220 30 H130 L110 50 V110 L90 130 H0 M220 70 H160 L146 84 V160 M220 110 H190" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="110" cy="80" r="7" fill="none" stroke="currentColor" stroke-width="4" />
+              <circle cx="146" cy="120" r="7" fill="none" stroke="currentColor" stroke-width="4" />
+            </svg>
+
+            <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
+              <!-- photo in a chip socket -->
+              <div class="socket relative size-40 shrink-0">
+                <svg viewBox="0 0 160 160" class="absolute inset-0 size-full" aria-hidden="true">
+                  {[38, 62, 86, 110].map((v) => (
+                    <>
+                      <path d={`M${v + 6} 0 v12 M${v + 6} 148 v12 M0 ${v + 6} h12 M148 ${v + 6} h12`} stroke="var(--brand-accent)" stroke-width="4" stroke-linecap="round" />
+                    </>
+                  ))}
+                  <rect x="12" y="12" width="136" height="136" rx="22" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="3" />
+                  <circle cx="28" cy="28" r="4" fill="var(--brand-accent)" />
+                </svg>
+                {lead.photo ? (
+                  <img
+                    src={lead.photo}
+                    alt={lead.name}
+                    width="150"
+                    height="158"
+                    class="absolute inset-[22px] size-[116px] rounded-2xl object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <span class="absolute inset-[22px] grid place-items-center rounded-2xl bg-primary font-display text-4xl font-extrabold text-accent">{lead.initials}</span>
+                )}
+              </div>
+              <div class="min-w-0">
+                <h2 id={lead.id} class="scroll-mt-28 font-display text-3xl font-extrabold text-primary sm:text-4xl">
+                  {lead.href ? (
+                    <a href={lead.href} class="transition hover:text-ink">
+                      {lead.name}
+                    </a>
+                  ) : (
+                    lead.name
+                  )}
+                </h2>
+                <div class="mt-4 flex items-center gap-2" aria-hidden="true">
+                  <span class="h-1.5 w-12 rounded-full bg-accent" />
+                  <span class="h-1.5 w-6 rounded-full bg-cta" />
+                  <span class="h-1.5 w-3 rounded-full bg-primary" />
+                </div>
+              </div>
+            </div>
+
+            <div
+              class:list={[
+                'mt-7 space-y-4 text-lg leading-relaxed text-slate-700 sm:text-[1.2rem]',
+                '[&_strong]:font-bold [&_strong]:text-ink [&_strong]:[background:linear-gradient(transparent_62%,var(--color-accent-soft)_62%)]',
+                linkStyle,
+              ]}
+              set:html={lead.paras.join('')}
+            />
+          </article>
+        )
+      }
+
+      {
+        others.length > 0 && (
+          <div class="flex flex-col gap-6">
+            {others.map((m, i) => (
+              <article
+                class:list={[
+                  'relative isolate flex flex-col gap-6 overflow-hidden rounded-3xl p-6 text-white sm:flex-row sm:items-center sm:p-8 lg:flex-col lg:items-start xl:flex-row xl:items-center',
+                  i % 2 === 0 ? 'bg-primary' : 'bg-primary-dark',
+                ]}
+              >
+                <UserRound size={170} stroke-width={1} class="pointer-events-none absolute -right-10 -bottom-12 -z-10 text-white/[0.07]" aria-hidden="true" />
+                <div
+                  class="pointer-events-none absolute inset-0 -z-10 opacity-[0.08] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:28px_28px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"
+                  aria-hidden="true"
+                />
+                <!-- initials chip -->
+                <div class="relative size-28 shrink-0" aria-hidden="true">
+                  <svg viewBox="0 0 112 112" class="absolute inset-0 size-full">
+                    {[30, 50, 70].map((v) => (
+                      <path d={`M${v + 6} 0 v10 M${v + 6} 102 v10 M0 ${v + 6} h10 M102 ${v + 6} h10`} stroke="var(--brand-accent)" stroke-width="3.5" stroke-linecap="round" />
+                    ))}
+                    <rect x="10" y="10" width="92" height="92" rx="18" fill="var(--color-primary-deep)" stroke="var(--brand-accent)" stroke-width="2.5" />
+                    <circle cx="24" cy="24" r="3.5" fill="var(--brand-accent)" />
+                  </svg>
+                  {m.photo ? (
+                    <img src={m.photo} alt="" width="76" height="76" class="absolute inset-[18px] size-[76px] rounded-xl object-cover" loading="lazy" decoding="async" />
+                  ) : (
+                    <span class="absolute inset-0 grid place-items-center font-display text-3xl font-extrabold text-accent">{m.initials}</span>
+                  )}
+                </div>
+                <div>
+                  <h2 id={m.id} class="scroll-mt-28 font-display text-3xl font-extrabold text-white">
+                    {m.href ? (
+                      <a href={m.href} class="hover:text-accent">
+                        {m.name}
+                      </a>
+                    ) : (
+                      m.name
+                    )}
+                  </h2>
+                  {m.paras.length > 0 && (
+                    <div
+                      class="mt-4 inline-block rounded-full bg-accent px-4 py-1.5 font-display text-sm font-extrabold text-ink [&_p]:m-0 [&_a]:underline"
+                      set:html={m.paras.join('')}
+                    />
+                  )}
+                </div>
+              </article>
+            ))}
+
+            <!-- call tile: fills the rest of the column next to the bio card -->
+            <div class="relative isolate flex flex-1 flex-col justify-end gap-5 overflow-hidden rounded-3xl bg-cta p-6 text-white sm:p-8">
+              <Phone size={170} stroke-width={1.1} class="pointer-events-none absolute -top-8 -right-8 -z-10 text-white/[0.12]" aria-hidden="true" />
+              <p class="font-display text-3xl leading-tight font-extrabold sm:text-[2.1rem]">Talk to a local technician</p>
+              <p class="flex items-center gap-2 text-white/90">
+                <MapPin size={17} aria-hidden="true" /> Servicing {site.area}
+              </p>
+              <div class="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+                <a href={`tel:${site.phone.tel}`} class="btn min-h-13 bg-white px-6 text-cta hover:brightness-95">
+                  <Phone size={18} aria-hidden="true" /> Call {site.phone.display}
+                </a>
+                <a href={site.quoteUrl} class="btn min-h-13 px-6 text-white ring-2 ring-white/70 hover:bg-white/10">
+                  <FileText size={18} aria-hidden="true" /> Get a Quote
+                </a>
+              </div>
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<!-- 3. Dark: then -> now -->
+<TeamThenNow member={lead} q={p.q} />
+
+<CtaBand />
+
+<style>
+  .h1-trace {
+    stroke-dasharray: 100;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .h1-trace {
+      animation: h1-trace 1.4s ease-out 0.3s both;
+    }
+  }
+  @keyframes h1-trace {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+</style>

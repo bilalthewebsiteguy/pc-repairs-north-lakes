@@ -1,0 +1,309 @@
+---
+/**
+ * Meet The Team, dark interactive section: "Then -> Now" for the member with the bio (Robert).
+ * A big two-way switch flips between his start at IBM and his own business today. The drawing morphs
+ * (a CRT monitor with a help-desk headset -> an open laptop on a repair bench with tools and a map pin),
+ * a gold dot travels the Then -> Now track, and the quote cards swap.
+ * Every card is a phrase quoted word for word from the WordPress bio (props); only "Then", "Now" and
+ * button text are UI labels. Without JS both sets of cards show, one after the other.
+ */
+import Building2 from '@lucide/astro/icons/building';
+import Globe from '@lucide/astro/icons/globe';
+import Headset from '@lucide/astro/icons/headset';
+import Phone from '@lucide/astro/icons/phone';
+import Trophy from '@lucide/astro/icons/trophy';
+import UserRound from '@lucide/astro/icons/user-round';
+import Wrench from '@lucide/astro/icons/wrench';
+import { site } from '../config/site';
+import type { TeamMember, TeamPhrases } from '../lib/team';
+
+interface Props {
+  member?: TeamMember;
+  q: TeamPhrases;
+}
+const { member, q } = Astro.props;
+
+const then = [
+  { text: q.age, Icon: UserRound, tone: 'bg-accent text-ink' },
+  { text: q.largest, Icon: Building2, tone: 'bg-primary text-white' },
+  { text: q.helpdesk, Icon: Headset, tone: 'bg-cta text-white' },
+  { text: q.youngest, Icon: Trophy, tone: 'bg-accent text-ink' },
+].filter((c) => c.text);
+const now = [
+  { text: q.runs, Icon: Globe, tone: 'bg-primary text-white' },
+  { text: q.carried, Icon: Wrench, tone: 'bg-cta text-white' },
+].filter((c) => c.text);
+const states = [
+  { key: 'then', label: 'Then', cards: then },
+  { key: 'now', label: 'Now', cards: now },
+].filter((s) => s.cards.length);
+---
+
+{
+  member && states.length === 2 && (
+    <section class="section relative isolate overflow-hidden bg-ink text-white" aria-label={`${member.name}: then and now`} data-tn data-state="then">
+      <div
+        class="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+        aria-hidden="true"
+      />
+      <div class="pointer-events-none absolute -right-40 -bottom-48 -z-10 size-[36rem] rounded-full bg-primary/40 blur-3xl" aria-hidden="true" />
+
+      <div class="container-site grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+        <!-- switch + cards -->
+        <div>
+          <a href={`#${member.id}`} class="inline-flex items-center gap-3 rounded-full bg-white/[0.06] py-1.5 pr-5 pl-1.5 ring-1 ring-white/15 transition hover:bg-white/[0.1]">
+            {member.photo ? (
+              <img src={member.photo} alt="" width="40" height="40" class="size-10 rounded-full object-cover ring-2 ring-accent" loading="lazy" decoding="async" />
+            ) : (
+              <span class="grid size-10 place-items-center rounded-full bg-primary font-display text-sm font-extrabold text-accent">{member.initials}</span>
+            )}
+            <span class="font-display font-extrabold">{member.name}</span>
+          </a>
+
+          <!-- the switch -->
+          <div class="tn-switch relative mt-8 grid grid-cols-2 rounded-2xl bg-primary-deep p-1.5 ring-1 ring-white/15" role="group" aria-label={`${member.name}: then and now`}>
+            <span class="tn-knob absolute inset-y-1.5 left-1.5 w-[calc(50%-0.375rem)] rounded-xl bg-accent shadow-lift" aria-hidden="true" />
+            {states.map((s, i) => (
+              <button
+                type="button"
+                class="tn-btn relative z-10 min-h-14 rounded-xl font-display text-xl font-extrabold tracking-wide transition-colors"
+                data-go={s.key}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {states.map((s) => (
+            <div class:list={['tn-cards mt-6', `tn-cards-${s.key}`]}>
+              <p class="tn-nojs-label mb-3 font-display text-xs font-extrabold tracking-[0.18em] text-accent uppercase">{s.label}</p>
+              <ul class:list={['grid grid-cols-1 gap-3', s.cards.length > 2 && 'sm:grid-cols-2']} role="list">
+                {s.cards.map((c, k) => (
+                  <li
+                    class:list={[
+                      'tn-card relative isolate flex items-start gap-3.5 overflow-hidden rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10',
+                      s.key === 'now' && 'sm:p-5',
+                    ]}
+                    style={`--k:${k}`}
+                  >
+                    <c.Icon size={90} stroke-width={1} class="pointer-events-none absolute -right-4 -bottom-5 -z-10 text-white/[0.06]" aria-hidden="true" />
+                    <span class:list={['grid size-10 shrink-0 place-items-center rounded-xl shadow-soft', c.tone]}>
+                      <c.Icon size={19} aria-hidden="true" />
+                    </span>
+                    <span class:list={['leading-snug text-white/90 first-letter:uppercase', s.key === 'now' ? 'text-lg' : 'text-[15.5px]']}>{c.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <a href={`tel:${site.phone.tel}`} class="btn-cta mt-8 min-h-13 px-6">
+            <Phone size={18} aria-hidden="true" /> Call {site.phone.display}
+          </a>
+        </div>
+
+        <!-- morphing drawing + track -->
+        <div class="min-w-0" aria-hidden="true">
+          <svg viewBox="0 0 520 380" class="h-auto w-full overflow-visible">
+            <!-- desk -->
+            <path d="M30 318 H490" stroke="var(--brand-accent)" stroke-width="3" stroke-linecap="round" />
+            <path d="M70 318 V364 M450 318 V364" stroke="var(--brand-accent)" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round" />
+            <path d="M40 330 H480" stroke="white" stroke-opacity="0.12" stroke-dasharray="4 8" />
+
+            <!-- THEN: CRT monitor, keyboard, headset -->
+            <g class="tn-scene tn-scene-then">
+              <path d="M150 70 H370 Q384 70 384 84 V236 Q384 250 370 250 H150 Q136 250 136 236 V84 Q136 70 150 70 Z" fill="var(--color-primary-dark)" stroke="white" stroke-opacity="0.8" stroke-width="2.5" />
+              <path d="M180 250 L196 290 H324 L340 250" fill="var(--color-primary-deep)" stroke="white" stroke-opacity="0.6" stroke-width="2.5" stroke-linejoin="round" />
+              <rect x="226" y="290" width="68" height="28" rx="4" fill="var(--color-primary-deep)" stroke="white" stroke-opacity="0.6" stroke-width="2.5" />
+              <rect x="160" y="92" width="200" height="136" rx="16" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="2" />
+              <!-- old terminal lines -->
+              <g stroke="var(--brand-accent)" stroke-width="5" stroke-linecap="round">
+                <path class="tn-line" style="--l:0" d="M180 120 H250" />
+                <path class="tn-line" style="--l:1" d="M180 140 H300" />
+                <path class="tn-line" style="--l:2" d="M180 160 H230" />
+                <path class="tn-line" style="--l:3" d="M180 180 H282" />
+              </g>
+              <rect class="tn-cursor" x="180" y="196" width="12" height="16" fill="var(--brand-accent)" />
+              <!-- headset hanging on the monitor -->
+              <path d="M330 92 Q330 40 380 40 Q430 40 430 92" fill="none" stroke="var(--brand-accent)" stroke-width="5" stroke-linecap="round" />
+              <rect x="416" y="86" width="26" height="40" rx="10" fill="var(--brand-cta)" />
+              <rect x="318" y="86" width="26" height="40" rx="10" fill="var(--brand-cta)" />
+              <path d="M330 126 Q330 156 300 158" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" />
+              <circle cx="296" cy="158" r="5" fill="white" />
+              <!-- clunky keyboard -->
+              <path d="M108 318 L124 296 H232 L216 318 Z" fill="var(--color-primary-deep)" stroke="white" stroke-opacity="0.6" stroke-width="2" stroke-linejoin="round" />
+              <path d="M132 304 H222 M126 311 H214" stroke="white" stroke-opacity="0.35" stroke-dasharray="6 3" />
+            </g>
+
+            <!-- NOW: open laptop, tools, map pin -->
+            <g class="tn-scene tn-scene-now">
+              <path d="M150 100 H370 Q380 100 380 110 V262 H140 V110 Q140 100 150 100 Z" fill="var(--color-primary-dark)" stroke="white" stroke-opacity="0.8" stroke-width="2.5" />
+              <rect x="154" y="114" width="212" height="134" rx="6" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="2" />
+              <path d="M110 262 H410 L428 300 Q428 304 424 304 H96 Q92 304 92 300 Z" fill="var(--color-primary-deep)" stroke="white" stroke-opacity="0.8" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M230 282 H290" stroke="white" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round" />
+              <!-- big gold tick on screen -->
+              <circle cx="260" cy="180" r="38" fill="none" stroke="var(--brand-accent)" stroke-width="3" class="tn-ring" />
+              <path d="M242 181 L255 194 L280 166" fill="none" stroke="var(--brand-accent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="tn-tick" />
+              <!-- screwdriver + spanner on the desk -->
+              <g transform="translate(436 300) rotate(-30)">
+                <rect x="0" y="-6" width="34" height="12" rx="6" fill="var(--brand-cta)" />
+                <path d="M34 0 H68" stroke="white" stroke-width="3.5" stroke-linecap="round" />
+              </g>
+              <path d="M44 312 L84 292 M84 292 a9 9 0 1 1 8 -12 l-6 4 l2 6 l6 -3 a9 9 0 0 1 -10 5" fill="none" stroke="var(--brand-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- map pin: the business is local -->
+              <g class="tn-pin">
+                <path d="M446 150 c0 -22 -16 -34 -32 -34 s-32 12 -32 34 c0 24 32 54 32 54 s32 -30 32 -54 z" fill="var(--brand-cta)" />
+                <circle cx="414" cy="150" r="11" fill="white" />
+              </g>
+              <ellipse cx="414" cy="212" rx="22" ry="6" fill="none" stroke="var(--brand-accent)" stroke-opacity="0.6" stroke-width="2" />
+            </g>
+          </svg>
+
+          <!-- track -->
+          <div class="relative mx-auto mt-4 h-10 w-[80%]">
+            <span class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/15" />
+            <span class="tn-fill absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-accent" />
+            <span class="absolute top-1/2 left-0 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30 ring-4 ring-ink" />
+            <span class="absolute top-1/2 right-0 size-4 translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30 ring-4 ring-ink" />
+            <span class="tn-dot absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_0_6px_rgb(249_180_24/0.25)]" />
+            <span class="absolute top-full left-0 -translate-x-1/2 font-display text-xs font-extrabold tracking-[0.18em] text-white/60 uppercase">{states[0].label}</span>
+            <span class="absolute top-full right-0 translate-x-1/2 font-display text-xs font-extrabold tracking-[0.18em] text-white/60 uppercase">{states[1].label}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  /* without JS: both card sets show (with their small labels), the drawing shows "now" */
+  .tn-scene {
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s ease;
+    transform-box: view-box;
+    transform-origin: 260px 318px;
+  }
+  .tn-scene-then {
+    opacity: 0;
+  }
+  .tn-dot,
+  .tn-fill {
+    transition: all 0.6s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .tn-dot {
+    left: 100%;
+  }
+  .tn-fill {
+    width: 100%;
+  }
+  .tn-knob {
+    transition: transform 0.45s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .tn-btn[aria-pressed='true'] {
+    color: var(--brand-ink);
+  }
+  .tn-btn[aria-pressed='false'] {
+    color: rgb(255 255 255 / 0.7);
+  }
+  .tn-btn[aria-pressed='false']:hover {
+    color: white;
+  }
+
+  /* with JS: one state at a time */
+  :global(.js) [data-tn] .tn-nojs-label {
+    display: none;
+  }
+  :global(.js) [data-tn][data-state='then'] .tn-cards-now,
+  :global(.js) [data-tn][data-state='now'] .tn-cards-then {
+    display: none;
+  }
+  :global(.js) [data-tn][data-state='then'] .tn-scene-then,
+  :global(.js) [data-tn][data-state='now'] .tn-scene-now {
+    opacity: 1;
+    transform: none;
+  }
+  :global(.js) [data-tn][data-state='then'] .tn-scene-now,
+  :global(.js) [data-tn][data-state='now'] .tn-scene-then {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  :global(.js) [data-tn][data-state='then'] .tn-dot {
+    left: 0%;
+  }
+  :global(.js) [data-tn][data-state='then'] .tn-fill {
+    width: 0%;
+  }
+  [data-tn][data-state='now'] .tn-knob {
+    transform: translateX(100%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tn-anim .tn-card {
+      animation: tn-card 0.45s ease-out both;
+      animation-delay: calc(var(--k) * 90ms);
+    }
+    .tn-line {
+      stroke-dasharray: 130;
+      animation: tn-type 3.2s ease-out infinite;
+      animation-delay: calc(var(--l) * 0.35s);
+    }
+    .tn-cursor {
+      animation: tn-blink 1s steps(1) infinite;
+    }
+    .tn-pin {
+      animation: tn-bob 2.4s ease-in-out infinite;
+    }
+    [data-state='now'] .tn-tick {
+      stroke-dasharray: 60;
+      animation: tn-draw 0.7s ease-out 0.35s both;
+    }
+  }
+  @keyframes tn-card {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes tn-type {
+    0% {
+      stroke-dashoffset: 130;
+    }
+    40%,
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes tn-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes tn-bob {
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes tn-draw {
+    from {
+      stroke-dashoffset: 60;
+    }
+  }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-tn]')) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-go]')];
+    buttons.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        root.dataset.state = btn.dataset.go;
+        // replay the card animation (only after a click, so the cards always show on load)
+        root.classList.remove('tn-anim');
+        void root.offsetWidth;
+        root.classList.add('tn-anim');
+        buttons.forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+      }),
+    );
+  }
+</script>

@@ -1,0 +1,229 @@
+---
+/**
+ * Meet The Team hero: the team as a circuit board, drawn as a blueprint.
+ * The company is the processor in the middle (the real PRN icon on it); every team member from the
+ * WordPress page is a chip wired to it with gold traces. Robert's chip carries his real photo
+ * (public/images/robert.png); anyone without a photo gets their initials - never a made-up photo.
+ * On a loop (pure CSS) a gold pulse runs from the processor to one member at a time and that chip
+ * lights up. The chips and names link to each member's profile card on the page.
+ * Words: the names come from the page (props). No other text. Reduced motion: no pulses, chips lit.
+ */
+import type { TeamMember } from '../lib/team';
+
+interface Props {
+  members: TeamMember[];
+}
+const { members } = Astro.props;
+
+// up to four chip spots round the processor (centre 280,210); traces leave the processor on the matching side
+const SPOTS = [
+  { x: 108, y: 112, trace: 'M220 176 H200 L186 162 V126 L172 112 H160'},
+  { x: 452, y: 308, trace: 'M340 234 H370 L384 248 V294 L398 308 H400'},
+  { x: 452, y: 112, trace: 'M340 176 H360 L374 162 V126 L388 112 H400'},
+  { x: 108, y: 308, trace: 'M220 234 H190 L176 248 V294 L162 308 H160'},
+];
+const placed = members.slice(0, SPOTS.length).map((m, i) => ({ ...m, ...SPOTS[i], i }));
+const cycle = Math.max(placed.length, 1) * 3; // seconds, 3s per member
+
+// decorative traces running off to the board edge (with vias)
+const deco = [
+  'M250 150 V96 L230 76 H200',
+  'M310 150 V96 L330 76 H372',
+  'M250 270 V330 L232 348 H196',
+  'M310 270 V330 L328 348 H364',
+  'M220 210 H60',
+  'M340 210 H500',
+];
+const pins = Array.from({ length: 7 }, (_, i) => 168 + i * 14 - 8);
+---
+
+<div class="team-board relative mx-auto w-full max-w-[36rem]" style={`--cycle:${cycle}s`}>
+  <svg viewBox="0 0 560 430" class="h-auto w-full overflow-visible">
+    <defs>
+      {
+        placed.map((m) => (
+          <clipPath id={`tb-clip-${m.id}`}>
+            <rect x={m.x - 34} y={m.y - 34} width="68" height="68" rx="10" />
+          </clipPath>
+        ))
+      }
+    </defs>
+
+    <!-- board -->
+    <rect x="16" y="20" width="528" height="390" rx="26" fill="var(--color-primary-deep)" stroke="rgb(255 255 255 / 0.16)" stroke-width="1.5" aria-hidden="true"></rect>
+    <rect x="30" y="34" width="500" height="362" rx="18" fill="none" stroke="var(--brand-accent)" stroke-opacity="0.3" stroke-dasharray="2 6" aria-hidden="true"></rect>
+    {[[44, 48], [516, 48], [44, 382], [516, 382]].map(([x, y]) => (
+      <g aria-hidden="true">
+        <circle cx={x} cy={y} r="8" fill="var(--brand-ink)" stroke="rgb(255 255 255 / 0.35)" />
+        <circle cx={x} cy={y} r="3" fill="none" stroke="var(--brand-accent)" stroke-opacity="0.7" />
+      </g>
+    ))}
+
+    <!-- decorative traces + vias + small parts -->
+    <g aria-hidden="true" fill="none" stroke="var(--brand-accent)" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      {deco.map((d) => <path d={d} />)}
+    </g>
+    <g aria-hidden="true">
+      {[[200, 76], [372, 76], [196, 348], [364, 348], [60, 210], [500, 210]].map(([x, y]) => (
+        <circle cx={x} cy={y} r="5" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-opacity="0.6" stroke-width="2" />
+      ))}
+      {[[86, 214], [470, 206]].map(([x, y]) => (
+        <g transform={`translate(${x} ${y - 8})`}>
+          <rect width="18" height="9" rx="1.5" fill="var(--brand-ink)" stroke="white" stroke-opacity="0.45" />
+          <rect x="6" width="6" height="9" fill="var(--brand-cta)" opacity="0.8" />
+        </g>
+      ))}
+      <g transform="translate(262 362)">
+        <rect width="36" height="14" rx="2" fill="var(--brand-ink)" stroke="white" stroke-opacity="0.4" />
+        <path d="M6 14 v5 M14 14 v5 M22 14 v5 M30 14 v5" stroke="white" stroke-opacity="0.4" />
+      </g>
+    </g>
+
+    <!-- member traces: dim line + travelling gold pulse -->
+    {
+      placed.map((m) => (
+        <g aria-hidden="true">
+          <path d={m.trace} fill="none" stroke="var(--brand-accent)" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <path d={m.trace} pathLength="100" class="tb-pulse" style={`--i:${m.i}`} fill="none" stroke="var(--brand-accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      ))
+    }
+
+    <!-- processor (the company) -->
+    <g aria-hidden="true">
+      {pins.map((y) => (
+        <>
+          <path d={`M212 ${y + 8} h8`} stroke="var(--brand-accent)" stroke-width="2.5" />
+          <path d={`M340 ${y + 8} h8`} stroke="var(--brand-accent)" stroke-width="2.5" />
+        </>
+      ))}
+      {pins.map((x) => (
+        <>
+          <path d={`M${x + 112} 142 v8`} stroke="var(--brand-accent)" stroke-width="2.5" />
+          <path d={`M${x + 112} 270 v8`} stroke="var(--brand-accent)" stroke-width="2.5" />
+        </>
+      ))}
+      <rect x="220" y="150" width="120" height="120" rx="12" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="2.5" />
+      <rect x="232" y="162" width="96" height="96" rx="8" fill="none" stroke="white" stroke-opacity="0.18" />
+      <circle cx="280" cy="210" r="34" fill="white" class="tb-core" />
+      <image href="/images/PRN-Icon.png" x="252" y="182" width="56" height="56" />
+      <circle cx="236" cy="166" r="3" fill="var(--brand-accent)" />
+    </g>
+
+    <!-- member chips -->
+    {
+      placed.map((m) => (
+        <a href={`#${m.id}`} class="tb-chip-link" aria-label={m.name}>
+          <g class="tb-chip" style={`--i:${m.i}`}>
+            {[-20, -7, 6, 19].map((d) => (
+              <>
+                <path d={`M${m.x - 52} ${m.y + d} h8`} stroke="var(--brand-accent)" stroke-width="2.5" />
+                <path d={`M${m.x + 44} ${m.y + d} h8`} stroke="var(--brand-accent)" stroke-width="2.5" />
+              </>
+            ))}
+            <rect class="tb-glow" x={m.x - 50} y={m.y - 50} width="100" height="100" rx="16" fill="none" stroke="var(--brand-accent)" stroke-width="6" />
+            <rect x={m.x - 44} y={m.y - 44} width="88" height="88" rx="12" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="2.5" />
+            {m.photo ? (
+              <image href={m.photo} x={m.x - 34} y={m.y - 34} width="68" height="68" preserveAspectRatio="xMidYMid slice" clip-path={`url(#tb-clip-${m.id})`} />
+            ) : (
+              <>
+                <rect x={m.x - 34} y={m.y - 34} width="68" height="68" rx="10" fill="var(--color-primary)" />
+                <text x={m.x} y={m.y + 10} text-anchor="middle" class="tb-initials">
+                  {m.initials}
+                </text>
+              </>
+            )}
+            <circle cx={m.x - 37} cy={m.y - 37} r="3" fill="var(--brand-accent)" />
+          </g>
+          <g class="tb-name-tag">
+            <rect x={m.x - 72} y={m.y + 58} width="144" height="30" rx="15" fill="var(--brand-ink)" stroke="rgb(255 255 255 / 0.2)" />
+            <text x={m.x} y={m.y + 78} text-anchor="middle" class="tb-name">
+              {m.name}
+            </text>
+          </g>
+        </a>
+      ))
+    }
+  </svg>
+</div>
+
+<style>
+  .tb-initials {
+    fill: var(--brand-accent);
+    font: 800 28px var(--font-display);
+  }
+  .tb-name {
+    fill: white;
+    font: 800 14px var(--font-display);
+  }
+  .tb-chip-link:hover .tb-name,
+  .tb-chip-link:focus-visible .tb-name {
+    fill: var(--brand-accent);
+  }
+  .tb-chip-link:focus-visible {
+    outline: none;
+  }
+  .tb-chip-link:focus-visible .tb-glow {
+    opacity: 1;
+  }
+
+  /* resting / reduced-motion state: chips softly lit, no pulse */
+  .tb-pulse {
+    stroke-dasharray: 14 86;
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  .tb-glow {
+    opacity: 0.35;
+    filter: blur(4px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tb-glow {
+      opacity: 0;
+      animation: tb-glow var(--cycle) ease-out infinite;
+      animation-delay: calc(var(--i) * 3s);
+    }
+    .tb-pulse {
+      animation: tb-pulse var(--cycle) linear infinite;
+      animation-delay: calc(var(--i) * 3s);
+    }
+    .tb-core {
+      animation: tb-core 3s ease-in-out infinite;
+    }
+  }
+  /* the pulse takes ~1.2s of each member's 3s slot (for 2 members: 0-20% of a 6s cycle) */
+  @keyframes tb-pulse {
+    0% {
+      stroke-dashoffset: 100;
+      opacity: 1;
+    }
+    20% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    22%,
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes tb-glow {
+    0%,
+    18% {
+      opacity: 0;
+    }
+    24% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes tb-core {
+    50% {
+      filter: drop-shadow(0 0 10px var(--brand-accent));
+    }
+  }
+</style>
