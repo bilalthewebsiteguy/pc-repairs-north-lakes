@@ -1,0 +1,317 @@
+---
+// SONY laptop page (/sony-laptops-common-problems/). Its own look, different from the other brand pages.
+// The WordPress page is only one intro paragraph + "AREAS WE SERVE:" (no "###" parts, no repair lists), so the
+// design carries it. Words come from the exported page (src/lib/sony.ts) - nothing is typed here except a few
+// short UI labels ("Parts we fix", "Other laptop brands", "Repair or replace?", button text).
+// Layout:
+//   1. Hero: a car-style instrument cluster - speed needle from "not running at all" to "Fixed" (HeroDashboard).
+//   2. Intro (lead sentence + the rest) over a dark "parts bench": isometric parts linking to the Laptop Repair
+//      page sections (that page's own jump-link text and anchors); call card on the right.
+//   3. Dark: the "repair or replace?" balance scale (SonyScale).
+//   4. Other laptop brands: logo tiles linking to the other brand pages.
+//   5. Areas we serve, then the call band.
+import { getCollection } from 'astro:content';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Check from '@lucide/astro/icons/check';
+import FileText from '@lucide/astro/icons/file-text';
+import Phone from '@lucide/astro/icons/phone';
+import BrandAreas from '../BrandAreas.astro';
+import CtaBand from '../CtaBand.astro';
+import HeroDashboard from '../HeroDashboard.astro';
+import IsoPart from '../IsoPart.astro';
+import SideCallCard from '../SideCallCard.astro';
+import SonyScale from '../SonyScale.astro';
+import { site } from '../../config/site';
+import { brandFacts, brandLogo } from '../../lib/brand';
+import { sonySections } from '../../lib/sony';
+import { laptopSections } from '../../lib/laptop';
+
+interface Props {
+  data: { slug: string; path: string };
+  heading: string; // the page's single H1 (the WordPress page had none, so this is the page title)
+  body: string; // raw exported markdown of the page
+}
+const { data, heading, body } = Astro.props;
+const facts = brandFacts(body);
+const logo = brandLogo(data.slug);
+const brand = heading.split(' ')[0];
+const split = heading.match(/^(.+?)\s+(Common Problems)$/i);
+const p = await sonySections(body);
+
+// the other laptop brand pages (same links as the footer), with their real logos
+const others = site.brands
+  .filter((b) => b.href !== data.path)
+  .map((b) => ({ ...b, logo: brandLogo(b.href.replace(/^\/|\/$/g, '')) }));
+const tileTones = ['bg-primary text-white', 'bg-accent text-ink', 'bg-cta text-white'];
+const tileBgs = [
+  'bg-primary-tint ring-primary/20 hover:ring-primary/50',
+  'bg-accent-soft ring-accent/40 hover:ring-accent',
+  'bg-white ring-slate-200 hover:ring-primary/40',
+  'bg-cta/[0.07] ring-cta/25 hover:ring-cta/60',
+  'bg-primary-soft ring-primary/20 hover:ring-primary/50',
+];
+
+// parts bench: the Laptop Repair page's own jump links (same text, same #anchor) for the four drawn parts.
+// A part whose jump link is gone is simply left out; if none are left the drawings stay as decoration.
+const BENCH = ['screenrepair', 'keyboard', 'motherbo', 'harddrive'];
+const laptopPage = (await getCollection('pages')).find((e) => e.data.path === '/laptop-repair/');
+const laptopToc = laptopPage ? (await laptopSections(laptopPage.body ?? '')).toc : [];
+const bench = BENCH.flatMap((id) => {
+  const t = laptopToc.find((x) => x.id === id);
+  return t ? [{ id, label: t.label, href: `${laptopPage!.data.path}#${id}` }] : [];
+});
+
+const linkStyle =
+  '[&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:decoration-accent [&_a]:decoration-2 [&_a]:underline-offset-4';
+---
+
+<!-- 1. Hero -->
+<section class="relative isolate overflow-hidden bg-primary text-white">
+  <div
+    class="pointer-events-none absolute inset-0 -z-10 opacity-[0.09] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(to_right,transparent,black_45%)]"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="pointer-events-none absolute -right-32 -bottom-48 -z-10 size-[32rem] rounded-full bg-accent/[0.08] blur-3xl" aria-hidden="true"></div>
+
+  <div class="container-site grid grid-cols-1 items-center gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:py-16">
+    <div>
+      <h1 class="font-display text-[2.5rem] leading-[1.02] font-extrabold tracking-[-0.02em] text-white sm:text-6xl xl:text-[4.1rem]">
+        {
+          split ? (
+            <>
+              {split[1]}{' '}
+              <span class="text-accent">
+                {split[2].replace(/\s*\S+$/, '')}{' '}
+                <span class="relative inline-block">
+                  {split[2].match(/\S+$/)?.[0]}
+                  <!-- rev bar: ticks + a gold bar that revs up -->
+                  <svg class="absolute -bottom-3 left-0 h-3.5 w-full overflow-visible" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M2 2 V6 M42 2 V6 M82 2 V6 M122 2 V6 M162 2 V6 M198 2 V6" stroke="currentColor" stroke-opacity="0.55" stroke-width="2" />
+                    <rect class="h1-rev" x="0" y="8" width="200" height="5" rx="2.5" fill="currentColor" />
+                  </svg>
+                </span>
+              </span>
+            </>
+          ) : (
+            heading
+          )
+        }
+      </h1>
+
+      {
+        facts.length > 0 && (
+          <ul class="mt-9 space-y-2.5" role="list">
+            {facts.map((f) => (
+              <li class="flex items-center gap-3 text-lg text-white/90">
+                <span class="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-ink">
+                  <Check size={14} stroke-width={3.5} aria-hidden="true" />
+                </span>
+                <span class="first-letter:uppercase">{f}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+        <a href={`tel:${site.phone.tel}`} class="btn-cta min-h-13 px-6 text-base sm:text-lg">
+          <Phone size={19} aria-hidden="true" /> Call {site.phone.display}
+        </a>
+        <a href={site.quoteUrl} class="btn-outline-light min-h-13 px-6 text-base sm:text-lg">
+          <FileText size={18} aria-hidden="true" /> Get a Quote
+        </a>
+      </div>
+    </div>
+    <div class="w-full">
+      <HeroDashboard logo={logo} brand={brand} slow={p.q.slow} dead={p.q.dead} />
+    </div>
+  </div>
+</section>
+
+<!-- 2. Intro, call card on the right -->
+<section class="section bg-white">
+  <div class="container-site grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+    <div class="flex min-w-0 flex-col">
+      <div class="relative isolate overflow-hidden rounded-3xl bg-primary-tint p-6 ring-1 ring-slate-200 sm:p-9">
+        <!-- faint dial in the corner -->
+        <svg viewBox="0 0 200 200" class="pointer-events-none absolute -top-10 -right-10 -z-10 size-56 text-primary/[0.07]" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="10" stroke-dasharray="4 10" />
+          <circle cx="100" cy="100" r="70" fill="none" stroke="currentColor" stroke-width="4" />
+          <path d="M100 100 L150 52" stroke="currentColor" stroke-width="9" stroke-linecap="round" />
+        </svg>
+        {
+          p.lead && (
+            <div
+              class:list={[
+                'font-display text-2xl leading-snug font-extrabold text-ink sm:text-[1.9rem] [&_strong]:text-primary',
+                linkStyle,
+              ]}
+              set:html={p.lead}
+            />
+          )
+        }
+        <div class="mt-5 flex items-center gap-2" aria-hidden="true">
+          <span class="h-1.5 w-12 rounded-full bg-accent"></span>
+          <span class="h-1.5 w-6 rounded-full bg-cta"></span>
+          <span class="h-1.5 w-3 rounded-full bg-primary"></span>
+        </div>
+        <div
+          class:list={['mt-5 space-y-4 text-lg leading-relaxed text-slate-700 [&_strong]:font-bold [&_strong]:text-primary', linkStyle]}
+          set:html={p.rest.join('')}
+        />
+      </div>
+
+      <!-- parts bench: isometric part drawings on a dark blueprint mat. Each one links to its section on the
+           Laptop Repair page, labelled with that page's own WordPress jump-link text. -->
+      <div class="relative isolate mt-6 flex flex-1 flex-col overflow-hidden rounded-3xl bg-ink p-5 ring-1 ring-slate-200 sm:p-7">
+        <div
+          class="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:28px_28px]"
+          aria-hidden="true"
+        >
+        </div>
+        <div class="pointer-events-none absolute -right-24 -bottom-24 -z-10 size-72 rounded-full bg-primary/50 blur-3xl" aria-hidden="true"></div>
+        {
+          bench.length > 0 && (
+            <p class="flex items-center gap-3 font-display text-xs font-extrabold tracking-[0.18em] text-accent uppercase">
+              <span class="h-0.5 w-8 rounded-full bg-accent" aria-hidden="true" /> Parts we fix
+            </p>
+          )
+        }
+        <ul class="mt-5 grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4" role="list">
+          {
+            (bench.length > 0 ? bench : BENCH.map((id) => ({ id, label: '', href: '' }))).map((b, i) => {
+              const art = (
+                <span class="bench-part block" style={`--i:${i}`}>
+                  <IsoPart part={b.id} class="mx-auto w-full max-w-[170px] drop-shadow-[0_12px_18px_rgb(0_0_0_/_0.35)]" />
+                </span>
+              );
+              return (
+                <li class="flex min-w-0">
+                  {b.href ? (
+                    <a
+                      href={b.href}
+                      class="group relative flex w-full flex-col justify-between gap-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:bg-white/[0.08] hover:ring-accent/60"
+                    >
+                      <span class:list={['absolute top-3 right-3 grid size-7 place-items-center rounded-lg', tileTones[i % 3]]} aria-hidden="true">
+                        <ArrowUpRight size={15} />
+                      </span>
+                      <span class="flex flex-1 items-center pt-4">{art}</span>
+                      <span class="font-display text-[15px] leading-snug font-extrabold text-white group-hover:text-accent">
+                        {b.label.split("/").map((s, k) => (k ? <>/<wbr />{s}</> : s))}
+                      </span>
+                    </a>
+                  ) : (
+                    <span class="flex w-full items-center" aria-hidden="true">
+                      {art}
+                    </span>
+                  )}
+                </li>
+              );
+            })
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div>
+      <SideCallCard heading="Talk to a local technician" />
+    </div>
+  </div>
+</section>
+
+<!-- 3. Dark: repair or replace? -->
+<SonyScale q={p.q} />
+
+<!-- 4. Other laptop brands: a row of logo tiles (same links as the footer) -->
+{
+  others.length > 0 && (
+    <section class="section relative isolate overflow-hidden bg-white" aria-label="Other laptop brands">
+      <div class="container-site">
+        <p class="flex items-center gap-3 font-display text-xs font-extrabold tracking-[0.18em] text-primary uppercase">
+          <span class="h-0.5 w-8 rounded-full bg-accent" aria-hidden="true" /> Other laptop brands
+        </p>
+        <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5" role="list">
+          {others.map((b, i) => (
+            <li class:list={[i === others.length - 1 && others.length % 2 === 1 && 'max-sm:col-span-2']}>
+              <a
+                href={b.href}
+                class:list={[
+                  'group relative isolate flex h-36 flex-col items-center justify-center gap-4 overflow-hidden rounded-3xl px-5 ring-1 transition hover:-translate-y-0.5 hover:shadow-lift',
+                  tileBgs[i % tileBgs.length],
+                ]}
+              >
+                <svg viewBox="0 0 100 100" class="pointer-events-none absolute -bottom-9 -left-9 -z-10 size-28 text-ink/[0.06]" aria-hidden="true">
+                  <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="3 7" />
+                  <path d="M50 50 L78 26" stroke="currentColor" stroke-width="6" stroke-linecap="round" />
+                </svg>
+                {b.logo ? (
+                  <img
+                    src={b.logo.src}
+                    width={b.logo.w}
+                    height={b.logo.h}
+                    alt={b.label}
+                    loading="lazy"
+                    decoding="async"
+                    class:list={['w-auto object-contain transition group-hover:scale-105', b.logo.w / b.logo.h < 2 ? 'max-h-12' : 'max-h-8 max-w-[80%]']}
+                  />
+                ) : (
+                  <span class="font-display text-lg font-extrabold text-ink">{b.label}</span>
+                )}
+                <span class="absolute right-4 bottom-3 left-4 h-1 origin-left scale-x-0 rounded-full bg-accent transition group-hover:scale-x-100" aria-hidden="true" />
+                <span
+                  class:list={['absolute top-3 right-3 grid size-7 place-items-center rounded-lg opacity-85 transition group-hover:opacity-100', tileTones[i % 3]]}
+                  aria-hidden="true"
+                >
+                  <ArrowUpRight size={15} />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<!-- 5. Areas we serve -->
+<BrandAreas title={p.areasTitle} id={p.areasId} areas={p.areas} class="bg-primary-tint" />
+
+<CtaBand />
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .bench-part {
+      animation: bench-float 4.5s ease-in-out infinite;
+      animation-delay: calc(var(--i) * -1.1s);
+    }
+  }
+  @keyframes bench-float {
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+  .h1-rev {
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .h1-rev {
+      animation: h1-rev 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) 0.3s both;
+    }
+  }
+  @keyframes h1-rev {
+    0% {
+      transform: scaleX(0.05);
+    }
+    55% {
+      transform: scaleX(1.04);
+    }
+    75% {
+      transform: scaleX(0.92);
+    }
+    100% {
+      transform: scaleX(1);
+    }
+  }
+</style>

@@ -21,6 +21,7 @@ import LenovoTemplate from '../components/templates/LenovoTemplate.astro';
 import HpTemplate from '../components/templates/HpTemplate.astro';
 import AsusTemplate from '../components/templates/AsusTemplate.astro';
 import AcerTemplate from '../components/templates/AcerTemplate.astro';
+import SonyTemplate from '../components/templates/SonyTemplate.astro';
 import PostTemplate from '../components/templates/PostTemplate.astro';
 import { pageHeading } from '../lib/heading';
 
@@ -76,6 +77,8 @@ const isSuburb = kind === 'page' && entry.data.slug.startsWith('computer-repairs
       <AsusTemplate data={entry.data} heading={heading} body={entry.body ?? ''} />
     ) : entry.data.path === '/acer-laptop-common-problems/' ? (
       <AcerTemplate data={entry.data} heading={heading} body={entry.body ?? ''} />
+    ) : entry.data.path === '/sony-laptops-common-problems/' ? (
+      <SonyTemplate data={entry.data} heading={heading} body={entry.body ?? ''} />
     ) : entry.data.path === '/dell-laptop-common-problems/' ? (
       <BrandTemplate data={entry.data} heading={heading} body={entry.body ?? ''} />
     ) : entry.data.path === '/about-us/' ? (

@@ -1,0 +1,313 @@
+---
+/**
+ * SONY laptop page, dark interactive section: a "repair or replace?" balance scale.
+ * Left: pick what the laptop is doing ("running slow" / "not running at all" - quoted from the intro).
+ * Right: a gold-line balance scale. The left pan holds a boxed new laptop with an orange $$$ tag
+ * ("buy a new SONY laptop", struck through); the right pan holds the repair: a RAM upgrade for
+ * "running slow", a wrench for "not running at all" ("fix or upgrade your current system", with
+ * the matching word lit up). Picking one wobbles the scale and it settles with the new-laptop side
+ * heavier. Every phrase is quoted word for word from the intro (props); only "Repair or replace?",
+ * "$$$" and button text are UI labels. Without JS: "running slow" is shown, the scale is still.
+ */
+import Check from '@lucide/astro/icons/check';
+import FileText from '@lucide/astro/icons/file-text';
+import Gauge from '@lucide/astro/icons/gauge';
+import PiggyBank from '@lucide/astro/icons/piggy-bank';
+import Phone from '@lucide/astro/icons/phone';
+import Power from '@lucide/astro/icons/power';
+import X from '@lucide/astro/icons/x';
+import { site } from '../config/site';
+import type { SonyPhrases } from '../lib/sony';
+
+interface Props {
+  q: SonyPhrases;
+}
+const { q } = Astro.props;
+
+const picks = [
+  { key: 'slow', text: q.slow, Icon: Gauge, chip: 'bg-accent text-ink' },
+  { key: 'dead', text: q.dead, Icon: Power, chip: 'bg-cta text-white' },
+].filter((p) => p.text);
+
+// "fix or upgrade your current system" -> light up "fix" or "upgrade" to match the pick
+const fixParts = q.fix.match(/^(fix)( or )(upgrade)(.*)$/);
+---
+
+{
+  picks.length > 0 && (
+    <section class="section relative isolate overflow-hidden bg-ink text-white" aria-label="Repair or replace?" data-scale data-state="slow">
+      <div class="pointer-events-none absolute -top-40 -left-40 -z-10 size-[34rem] rounded-full bg-primary/40 blur-3xl" aria-hidden="true" />
+
+      <div class="container-site grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
+        <!-- controls -->
+        <div>
+          <p class="flex items-center gap-3 font-display text-xs font-extrabold tracking-[0.18em] text-accent uppercase">
+            <span class="h-0.5 w-8 rounded-full bg-accent" aria-hidden="true" /> Repair or replace?
+          </p>
+          {q.yourLaptop && <p class="mt-5 font-display text-3xl leading-tight font-extrabold first-letter:uppercase sm:text-4xl">{q.yourLaptop}…</p>}
+
+          <div class="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2" role="group" aria-label={q.yourLaptop || undefined}>
+            {picks.map((p, i) => (
+              <button
+                type="button"
+                class="scale-pick group flex items-center gap-3.5 rounded-2xl bg-white/[0.06] p-4 text-left ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/[0.1]"
+                data-pick={p.key}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+              >
+                <span class:list={['grid size-11 shrink-0 place-items-center rounded-xl shadow-soft', p.chip]}>
+                  <p.Icon size={20} aria-hidden="true" />
+                </span>
+                <span class="font-display text-lg leading-snug font-extrabold">{p.text}</span>
+                <span class="scale-tick ml-auto grid size-6 shrink-0 place-items-center rounded-full ring-2 ring-white/25" aria-hidden="true">
+                  <Check size={14} stroke-width={3.5} />
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div class="mt-9 rounded-3xl bg-white/[0.05] p-6 ring-1 ring-white/10" aria-live="polite">
+            {q.help && <p class="scale-pop font-display text-4xl font-extrabold text-accent first-letter:uppercase sm:text-5xl">{q.help}</p>}
+            {q.cost && (
+              <p class="mt-4 flex items-center gap-3 text-lg text-white/85">
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-white">
+                  <PiggyBank size={19} aria-hidden="true" />
+                </span>
+                <span class="first-letter:uppercase">{q.cost}</span>
+              </p>
+            )}
+            <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+              <a href={`tel:${site.phone.tel}`} class="btn-cta min-h-13 px-6">
+                <Phone size={18} aria-hidden="true" /> Call {site.phone.display}
+              </a>
+              <a href={site.quoteUrl} class="btn-outline-light min-h-13 px-6">
+                <FileText size={18} aria-hidden="true" /> Get a Quote
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- balance scale -->
+        <div class="min-w-0">
+          <svg viewBox="0 0 560 390" class="scale-art h-auto w-full overflow-visible" aria-hidden="true">
+            <!-- stand -->
+            <path d="M200 372 L230 340 H330 L360 372 Z" fill="var(--color-primary-deep)" stroke="var(--brand-accent)" stroke-width="2" stroke-linejoin="round" />
+            <rect x="271" y="112" width="18" height="230" rx="4" fill="var(--color-primary-dark)" stroke="var(--brand-accent)" stroke-width="2" />
+            <path d="M280 130 V330" stroke="var(--brand-accent)" stroke-opacity="0.4" stroke-dasharray="3 6" />
+            <path d="M262 372 h36" stroke="white" stroke-opacity="0.3" stroke-width="2" stroke-linecap="round" />
+
+            <!-- beam -->
+            <g transform="translate(280 104)">
+              <g class="scale-beam">
+                <rect x="-182" y="-6" width="364" height="12" rx="6" fill="var(--color-primary-dark)" stroke="var(--brand-accent)" stroke-width="2" />
+                <path d="M-150 0 H150" stroke="white" stroke-opacity="0.25" stroke-dasharray="2 8" />
+                <circle cx="-170" r="6" fill="var(--brand-accent)" />
+                <circle cx="170" r="6" fill="var(--brand-accent)" />
+                <!-- pointer -->
+                <path d="M0 -6 L-7 -40 H7 Z" fill="var(--brand-accent)" />
+              </g>
+              <circle r="14" fill="var(--brand-ink)" stroke="var(--brand-accent)" stroke-width="3" />
+              <circle r="4" fill="var(--brand-accent)" />
+            </g>
+
+            <!-- left pan: a new laptop in its box, $$$ -->
+            <g transform="translate(110 104)">
+              <g class="scale-pan scale-pan-l">
+                <path d="M0 0 L-66 116 M0 0 L66 116" stroke="white" stroke-opacity="0.5" stroke-width="1.5" />
+                <g transform="translate(0 116)">
+                  <rect x="-46" y="-66" width="92" height="64" rx="4" fill="var(--color-primary-dark)" stroke="white" stroke-opacity="0.7" stroke-width="2" />
+                  <path d="M-46 -52 H46 M-10 -66 V-52 M10 -66 V-52" stroke="white" stroke-opacity="0.45" stroke-width="1.5" />
+                  <!-- laptop line drawing on the box -->
+                  <path d="M-20 -40 H20 V-20 H-20 Z M-27 -15 H27 L22 -20" fill="none" stroke="white" stroke-opacity="0.8" stroke-width="2" stroke-linejoin="round" />
+                  <!-- price tag -->
+                  <g transform="translate(34 -70) rotate(14)">
+                    <path d="M0 0 H40 L50 11 L40 22 H0 Z" fill="var(--brand-cta)" />
+                    <circle cx="41" cy="11" r="2.5" fill="var(--brand-ink)" />
+                    <text x="18" y="16" text-anchor="middle" class="scale-tag">$$$</text>
+                  </g>
+                  <path d="M-78 0 H78 Q64 26 0 26 Q-64 26 -78 0 Z" fill="var(--color-primary-deep)" stroke="var(--brand-accent)" stroke-width="2" stroke-linejoin="round" />
+                </g>
+              </g>
+            </g>
+
+            <!-- right pan: the repair (upgrade or fix) -->
+            <g transform="translate(450 104)">
+              <g class="scale-pan scale-pan-r">
+                <path d="M0 0 L-66 116 M0 0 L66 116" stroke="white" stroke-opacity="0.5" stroke-width="1.5" />
+                <g transform="translate(0 116)">
+                  <!-- upgrade: RAM stick + arrow -->
+                  <g class="scale-item scale-item-slow">
+                    <rect x="-44" y="-26" width="88" height="22" rx="3" fill="var(--color-primary-dark)" stroke="var(--brand-accent)" stroke-width="2" />
+                    {[-34, -18, -2, 14].map((x) => <rect x={x} y="-22" width="12" height="10" rx="1.5" fill="var(--brand-accent)" opacity="0.85" />)}
+                    <path d="M-40 -4 v4 M-30 -4 v4 M-20 -4 v4 M-10 -4 v4 M10 -4 v4 M20 -4 v4 M30 -4 v4 M40 -4 v4" stroke="var(--brand-accent)" stroke-width="1.5" />
+                    <path d="M0 -38 V-62 M-9 -53 L0 -62 L9 -53" fill="none" stroke="var(--brand-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                  </g>
+                  <!-- fix: wrench + spark -->
+                  <g class="scale-item scale-item-dead">
+                    <path
+                      d="M-30 -8 L8 -46 A 14 14 0 0 1 28 -60 L20 -50 L26 -44 L36 -52 A 14 14 0 0 1 22 -32 Z"
+                      fill="var(--color-primary-dark)"
+                      stroke="var(--brand-accent)"
+                      stroke-width="2.5"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="-24" cy="-14" r="3" fill="var(--brand-accent)" />
+                    <path d="M-36 -46 l6 6 M-42 -32 h8 M-28 -56 v8" stroke="white" stroke-width="2" stroke-linecap="round" />
+                  </g>
+                  <path d="M-78 0 H78 Q64 26 0 26 Q-64 26 -78 0 Z" fill="var(--color-primary-deep)" stroke="var(--brand-accent)" stroke-width="2" stroke-linejoin="round" />
+                </g>
+              </g>
+            </g>
+          </svg>
+
+          <!-- pan captions (quoted from the intro) -->
+          <div class="mt-2 grid grid-cols-2 gap-4 sm:gap-8">
+            {q.buyNew && (
+              <p class="flex items-start gap-2.5 rounded-2xl bg-white/[0.05] p-4 ring-1 ring-white/10">
+                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-cta text-white">
+                  <X size={15} stroke-width={3} aria-hidden="true" />
+                </span>
+                <span class="font-display text-[15px] leading-snug font-bold text-white/75 line-through decoration-cta decoration-2 first-letter:uppercase sm:text-base">
+                  {q.buyNew}
+                </span>
+              </p>
+            )}
+            {q.fix && (
+              <p class="flex items-start gap-2.5 rounded-2xl bg-accent/[0.12] p-4 ring-1 ring-accent/40">
+                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-ink">
+                  <Check size={15} stroke-width={3.5} aria-hidden="true" />
+                </span>
+                <span class="font-display text-[15px] leading-snug font-bold text-white sm:text-base">
+                  {fixParts ? (
+                    <>
+                      <span class="scale-word scale-word-dead first-letter:uppercase">{fixParts[1]}</span>
+                      {fixParts[2]}
+                      <span class="scale-word scale-word-slow">{fixParts[3]}</span>
+                      {fixParts[4]}
+                    </>
+                  ) : (
+                    <span class="first-letter:uppercase">{q.fix}</span>
+                  )}
+                </span>
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  @property --tilt {
+    syntax: '<angle>';
+    inherits: true;
+    initial-value: -9deg;
+  }
+  [data-scale] {
+    --tilt: -9deg;
+  }
+  .scale-beam {
+    rotate: var(--tilt);
+  }
+  /* pans stay level and ride up/down with the beam ends (170 = half the beam) */
+  .scale-pan-l {
+    translate: 0 calc(sin(var(--tilt)) * -170px);
+  }
+  .scale-pan-r {
+    translate: 0 calc(sin(var(--tilt)) * 170px);
+  }
+  .scale-tag {
+    fill: white;
+    font: 800 12px var(--font-display);
+  }
+
+  /* which repair is in the right pan, which word is lit, which button is picked */
+  .scale-item {
+    transition:
+      opacity 0.3s,
+      translate 0.4s;
+  }
+  [data-state='slow'] .scale-item-dead,
+  [data-state='dead'] .scale-item-slow {
+    opacity: 0;
+    translate: 0 -24px;
+  }
+  .scale-word {
+    border-radius: 0.3rem;
+    padding: 0 0.15em;
+    transition:
+      background 0.3s,
+      color 0.3s;
+  }
+  [data-state='slow'] .scale-word-slow,
+  [data-state='dead'] .scale-word-dead {
+    background: var(--brand-accent);
+    color: var(--brand-ink);
+  }
+  .scale-pick[aria-pressed='true'] {
+    background: color-mix(in oklab, var(--brand-accent), transparent 86%);
+    box-shadow: inset 0 0 0 2px var(--brand-accent);
+  }
+  .scale-tick :global(svg) {
+    opacity: 0;
+  }
+  .scale-pick[aria-pressed='true'] .scale-tick {
+    background: var(--brand-accent);
+    color: var(--brand-ink);
+    --tw-ring-color: var(--brand-accent);
+  }
+  .scale-pick[aria-pressed='true'] .scale-tick :global(svg) {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .is-wobble {
+      animation: scale-wobble 1.4s ease-out;
+    }
+    .is-wobble .scale-pop {
+      animation: scale-pop 0.5s ease-out 0.5s both;
+    }
+  }
+  @keyframes scale-wobble {
+    0% {
+      --tilt: 0deg;
+    }
+    20% {
+      --tilt: 8deg;
+    }
+    42% {
+      --tilt: -15deg;
+    }
+    62% {
+      --tilt: -5deg;
+    }
+    80% {
+      --tilt: -11deg;
+    }
+    100% {
+      --tilt: -9deg;
+    }
+  }
+  @keyframes scale-pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-scale]')) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    buttons.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        root.dataset.state = btn.dataset.pick;
+        buttons.forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        // replay the wobble
+        root.classList.remove('is-wobble');
+        void root.offsetWidth;
+        root.classList.add('is-wobble');
+      }),
+    );
+  }
+</script>
