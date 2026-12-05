@@ -23,6 +23,8 @@ import AsusTemplate from '../components/templates/AsusTemplate.astro';
 import AcerTemplate from '../components/templates/AcerTemplate.astro';
 import SonyTemplate from '../components/templates/SonyTemplate.astro';
 import TeamTemplate from '../components/templates/TeamTemplate.astro';
+import SuburbLocalTemplate from '../components/templates/SuburbLocalTemplate.astro';
+import { localSuburbs } from '../config/suburbs';
 import PostTemplate from '../components/templates/PostTemplate.astro';
 import { pageHeading } from '../lib/heading';
 
@@ -86,6 +88,8 @@ const isSuburb = kind === 'page' && entry.data.slug.startsWith('computer-repairs
       <TeamTemplate data={entry.data} heading={heading} body={entry.body ?? ''} />
     ) : entry.data.path === '/about-us/' ? (
       <AboutTemplate heading={heading} body={entry.body ?? ''} />
+    ) : localSuburbs[entry.data.path] ? (
+      <SuburbLocalTemplate path={entry.data.path} heading={heading} body={entry.body ?? ''} />
     ) : isSuburb ? (
       <SuburbTemplate data={entry.data} heading={heading}><Content /></SuburbTemplate>
     ) : (

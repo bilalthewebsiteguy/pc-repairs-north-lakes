@@ -1,0 +1,223 @@
+---
+/**
+ * Suburb pages: the 12 "OUR SERVICES" write-ups placed on a blueprint floor plan of a home
+ * (study, lounge, bedroom, office, kitchen, garage). Each numbered spot (or chip below the plan)
+ * shows that service's full WordPress text in the panel. All 12 texts are in the HTML; without
+ * JavaScript the first one shows and the chips still list every service.
+ */
+import AppWindow from '@lucide/astro/icons/app-window';
+import Bug from '@lucide/astro/icons/bug';
+import Cpu from '@lucide/astro/icons/cpu';
+import DatabaseBackup from '@lucide/astro/icons/database-backup';
+import Gauge from '@lucide/astro/icons/gauge';
+import Mail from '@lucide/astro/icons/mail';
+import MemoryStick from '@lucide/astro/icons/memory-stick';
+import Monitor from '@lucide/astro/icons/monitor';
+import Printer from '@lucide/astro/icons/printer';
+import ShieldCheck from '@lucide/astro/icons/shield-check';
+import Wifi from '@lucide/astro/icons/wifi';
+import Wrench from '@lucide/astro/icons/wrench';
+import FileText from '@lucide/astro/icons/file-text';
+import { site } from '../config/site';
+
+interface Props {
+  eyebrow: string; // "OUR SERVICES" (WordPress text)
+  heading: string; // section title, e.g. "What we fix in Albany Creek"
+  items: { title: string; html: string }[];
+}
+const { eyebrow, heading, items } = Astro.props;
+
+// Icon + spot on the plan (% of the 600x420 drawing) per service
+const spots: [RegExp, typeof Wrench, number, number][] = [
+  [/repairs?$/i, Wrench, 18, 21],
+  [/tune/i, Gauge, 10, 38],
+  [/upgrade/i, MemoryStick, 28, 38],
+  [/security/i, ShieldCheck, 45, 18],
+  [/virus/i, Bug, 84, 20],
+  [/data/i, DatabaseBackup, 11, 64],
+  [/equipment/i, Printer, 28, 83],
+  [/wireless|network/i, Wifi, 64, 47],
+  [/new computer/i, Monitor, 52, 36],
+  [/software/i, AppWindow, 45, 72],
+  [/hardware/i, Cpu, 84, 70],
+  [/email/i, Mail, 64, 84],
+];
+const tones = ['bg-primary text-white', 'bg-accent text-ink', 'bg-cta text-white'];
+const list = items.map((it, i) => {
+  const s = spots.find(([re]) => re.test(it.title));
+  return { ...it, Icon: s?.[1] ?? Wrench, x: s?.[2] ?? 50, y: s?.[3] ?? 50, tone: tones[i % 3], n: String(i + 1).padStart(2, '0') };
+});
+const rooms = [
+  { label: 'STUDY', x: 34, y: 44 },
+  { label: 'LOUNGE', x: 236, y: 44 },
+  { label: 'BEDROOM', x: 446, y: 44 },
+  { label: 'OFFICE', x: 34, y: 224 },
+  { label: 'KITCHEN', x: 236, y: 264 },
+  { label: 'GARAGE', x: 446, y: 224 },
+];
+---
+
+<section class="relative isolate overflow-hidden bg-ink py-16 text-white sm:py-20" aria-labelledby="fp-title" data-floorplan>
+  <div
+    class="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:28px_28px]"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="container-site">
+    <p class="font-display text-sm font-bold tracking-[0.16em] text-accent uppercase">{eyebrow}</p>
+    <h2 id="fp-title" class="mt-2 text-3xl font-extrabold text-white sm:text-4xl">{heading}</h2>
+    <p class="mt-3 max-w-2xl text-white/70">Tap a spot in the house to see what we fix there.</p>
+
+    <div class="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <!-- the plan -->
+      <div class="relative rounded-3xl bg-primary-deep/70 p-3 ring-1 ring-white/10 sm:p-5">
+        <div class="relative">
+          <svg viewBox="0 0 600 420" class="block h-auto w-full" aria-hidden="true">
+            <g fill="none" stroke="var(--brand-accent)" stroke-linecap="round">
+              <rect x="20" y="20" width="560" height="380" rx="4" stroke-width="4"></rect>
+              <!-- inner walls with door gaps -->
+              <g stroke-width="2.5" stroke-opacity="0.85">
+                <path d="M220 20 V150 M220 190 V320 M220 360 V400"></path>
+                <path d="M430 20 V130 M430 170 V290 M430 330 V400"></path>
+                <path d="M20 200 H80 M120 200 H220"></path>
+                <path d="M220 240 H300 M350 240 H430"></path>
+                <path d="M430 200 H490 M530 200 H580"></path>
+              </g>
+              <!-- door swings -->
+              <g stroke-width="1.2" stroke-opacity="0.45" stroke-dasharray="3 4">
+                <path d="M220 150 A40 40 0 0 1 260 190"></path>
+                <path d="M80 200 A40 40 0 0 0 120 240"></path>
+                <path d="M300 240 A50 50 0 0 1 350 290"></path>
+                <path d="M430 290 A40 40 0 0 0 470 330"></path>
+              </g>
+            </g>
+            <!-- furniture -->
+            <g fill="none" stroke="white" stroke-opacity="0.32" stroke-width="1.5" stroke-linejoin="round">
+              <rect x="40" y="64" width="150" height="36" rx="3"></rect>
+              <rect x="94" y="70" width="40" height="22" rx="2"></rect>
+              <circle cx="114" cy="122" r="14"></circle>
+              <rect x="250" y="160" width="150" height="46" rx="10"></rect>
+              <rect x="250" y="160" width="150" height="14" rx="6"></rect>
+              <rect x="290" y="96" width="70" height="36" rx="4"></rect>
+              <rect x="450" y="66" width="104" height="110" rx="6"></rect>
+              <rect x="458" y="74" width="40" height="22" rx="4"></rect>
+              <rect x="506" y="74" width="40" height="22" rx="4"></rect>
+              <rect x="40" y="260" width="64" height="120" rx="3"></rect>
+              <rect x="130" y="340" width="70" height="40" rx="3"></rect>
+              <rect x="236" y="290" width="40" height="96" rx="3"></rect>
+              <rect x="300" y="330" width="110" height="50" rx="3"></rect>
+              <rect x="446" y="350" width="120" height="34" rx="3"></rect>
+              <path d="M380 212 l10 -14 l10 14"></path>
+            </g>
+            <g font-family="var(--font-display)" font-weight="800" font-size="12" letter-spacing="3" fill="white" fill-opacity="0.45">
+              {rooms.map((r) => <text x={r.x} y={r.y}>{r.label}</text>)}
+            </g>
+          </svg>
+
+          <!-- spots on the plan (sm and up; chips below do the job on phones) -->
+          {
+            list.map((it, i) => (
+              <button
+                type="button"
+                class:list={['fp-spot absolute hidden size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-xs font-extrabold ring-2 ring-ink transition hover:scale-110 sm:grid', it.tone]}
+                style={`left:${it.x}%;top:${it.y}%`}
+                data-fp-btn={i}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                aria-label={it.title}
+              >
+                {it.n}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <!-- the panel -->
+      <div class="lg:sticky lg:top-28">
+        {
+          list.map((it, i) => (
+            <article data-fp-panel={i} hidden={i !== 0} class="relative isolate overflow-hidden rounded-3xl bg-white p-7 text-slate-700 shadow-lift sm:p-8">
+              <it.Icon size={170} stroke-width={1} class="pointer-events-none absolute -right-8 -bottom-8 -z-10 text-primary/[0.06]" aria-hidden="true" />
+              <div class="flex items-center gap-3">
+                <span class:list={['grid size-12 shrink-0 place-items-center rounded-xl', it.tone]}>
+                  <it.Icon size={22} aria-hidden="true" />
+                </span>
+                <span class="font-display text-sm font-extrabold tracking-[0.14em] text-slate-400">
+                  {it.n} / {String(list.length).padStart(2, '0')}
+                </span>
+              </div>
+              <h2 class="mt-5 text-2xl font-extrabold text-primary sm:text-3xl">{it.title}</h2>
+              <div
+                class="mt-4 space-y-3 text-[15px] leading-relaxed [&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:decoration-accent [&_a]:decoration-2 [&_a]:underline-offset-4 [&_strong]:text-ink"
+                set:html={it.html}
+              />
+              <a href={site.quoteUrl} class="btn-cta mt-6 min-h-11 px-5 text-sm">
+                <FileText size={16} aria-hidden="true" /> Get a Quote
+              </a>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+
+    <!-- chips: every service, also the way in on phones -->
+    <ul class="mt-8 flex flex-wrap gap-2.5" role="list">
+      {
+        list.map((it, i) => (
+          <li>
+            <button
+              type="button"
+              class="fp-chip inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-2 pr-4 pl-2 text-sm font-semibold text-white/85 ring-1 ring-white/15 transition hover:bg-white/10"
+              data-fp-btn={i}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+            >
+              <span class:list={['grid size-7 place-items-center rounded-full font-display text-[11px] font-extrabold', it.tone]}>{it.n}</span>
+              {it.title}
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .fp-spot[aria-pressed='true'] {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand-accent) 35%, transparent);
+    scale: 1.15;
+  }
+  .fp-spot[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 9999px;
+    border: 2px solid var(--brand-accent);
+    animation: fp-pulse 1.8s ease-out infinite;
+  }
+  .fp-chip[aria-pressed='true'] {
+    background: white;
+    color: var(--brand-ink);
+  }
+  @keyframes fp-pulse {
+    from { opacity: 0.9; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.7); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fp-spot[aria-pressed='true']::after { animation: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-floorplan]').forEach((root) => {
+    const btns = root.querySelectorAll<HTMLButtonElement>('[data-fp-btn]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-fp-panel]');
+    const show = (i: string, scroll: boolean) => {
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fpBtn === i)));
+      panels.forEach((p) => (p.hidden = p.dataset.fpPanel !== i));
+      if (scroll && window.innerWidth < 1024) {
+        root.querySelector<HTMLElement>(`[data-fp-panel="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    };
+    btns.forEach((b) => b.addEventListener('click', () => show(b.dataset.fpBtn!, b.classList.contains('fp-chip'))));
+  });
+</script>
