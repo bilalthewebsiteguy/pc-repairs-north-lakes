@@ -27,6 +27,17 @@ export const localSuburbs: Record<string, LocalSuburb> = {
       { name: 'Bunya', href: '/computer-repairs-bunya/' },
     ],
   },
+  '/computer-repairs-arana-hills/': {
+    name: 'Arana Hills',
+    where:
+      'Arana Hills is in the south of Moreton Bay, with Cabbage Tree Creek running through it. We cover all of Arana Hills and the suburbs around it.',
+    nearby: [
+      { name: 'Ferny Hills', href: '/computer-repairs-ferny-hills/' },
+      { name: 'Keperra', href: '/computer-repairs-keperra/' },
+      { name: 'Everton Hills', href: '/computer-repairs-everton-hills/' },
+      { name: 'Bunya', href: '/computer-repairs-bunya/' },
+    ],
+  },
 };
 
 /** The same for every suburb page: {s} is replaced by the suburb name. */

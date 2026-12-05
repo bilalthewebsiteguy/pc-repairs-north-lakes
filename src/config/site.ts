@@ -13,7 +13,7 @@ export const site = {
   // this site look normal but do nothing. Phone (tel:) and external links (quote form) still work.
   // Set pageLinksEnabled to true to switch every link back on - nothing else needs changing.
   pageLinksEnabled: false,
-  livePages: ['/', '/computer-repairs-north-lakes/', '/laptop-repair/', '/pc-services-2/', '/mac-repair-services/', '/about-us/', '/services/', '/areas-we-serve/', '/other-services/', '/virus-and-spyware-removal/', '/virus-spyware-malware-removal-north-lakes/', '/dell-laptop-common-problems/', '/lenovo-laptop-common-problems/', '/hp-laptops-common-problems/', '/asus-laptop-common-problems/', '/acer-laptop-common-problems/', '/sony-laptops-common-problems/', '/meet-the-team/', '/computer-repairs-albany-creek/'],
+  livePages: ['/', '/computer-repairs-north-lakes/', '/laptop-repair/', '/pc-services-2/', '/mac-repair-services/', '/about-us/', '/services/', '/areas-we-serve/', '/other-services/', '/virus-and-spyware-removal/', '/virus-spyware-malware-removal-north-lakes/', '/dell-laptop-common-problems/', '/lenovo-laptop-common-problems/', '/hp-laptops-common-problems/', '/asus-laptop-common-problems/', '/acer-laptop-common-problems/', '/sony-laptops-common-problems/', '/meet-the-team/', '/computer-repairs-albany-creek/', '/computer-repairs-arana-hills/'],
 
   businessName: 'PC Repairs North Lakes', // CONFIRM — site also uses "Zoo Computer Repairs" / "Fix It"
   logo: 'PC Repairs Northlakes', // same wording as the current logo image
